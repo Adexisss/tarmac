@@ -21,6 +21,7 @@ import org.mockito.Mockito.*
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.android.util.concurrent.PausedExecutorService
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.LooperMode
 import org.robolectric.shadows.ShadowBuild
@@ -34,10 +35,15 @@ class CarPlayHostClusterStartupTest {
     private lateinit var controller: CarPlayController
     private lateinit var sink: AndroidMediaSink
     private lateinit var session: AirPlaySession
+    private lateinit var commands: PausedExecutorService
     private val displays = mutableListOf<Int>()
 
     @Before fun setUp() {
         activity = Robolectric.buildActivity(CarPlayHostActivity::class.java).get()
+        // Keep appearance commands from racing with updates to the session mock.
+        (get("airPlayCommandExecutor") as ExecutorService).shutdownNow()
+        commands = PausedExecutorService()
+        set("airPlayCommandExecutor", commands)
         AirPlayPersistence.saveClusterMapEnabled(activity, true)
         controller = mock(CarPlayController::class.java)
         sink = mock(AndroidMediaSink::class.java)
@@ -68,12 +74,32 @@ class CarPlayHostClusterStartupTest {
             invoke("ensureClusterPresentation")
             listener().onSessionActive(session)
             shadowOf(Looper.getMainLooper()).idle()
+            commands.runAll()
+            verify(session).setNightMode(anyBoolean())
             assertTrue(windows.constructed().isEmpty())
 
             firstFrame()
             assertEquals(1, windows.constructed().size)
             verify(windows.constructed().single()).show()
             firstFrame()
+            assertEquals(1, windows.constructed().size)
+        }
+    }
+
+    @Test fun theMainFrameStartsTheClusterBeforeQueuedAppearanceCommandsRun() {
+        display()
+        mockConstruction(ClusterMapPresentation::class.java).use { windows ->
+            listener().onSessionActive(session)
+            shadowOf(Looper.getMainLooper()).idle()
+            assertTrue(windows.constructed().isEmpty())
+            verify(session, never()).setNightMode(anyBoolean())
+
+            firstFrame()
+            assertEquals(1, windows.constructed().size)
+            verify(windows.constructed().single()).show()
+
+            commands.runAll()
+            verify(session).setNightMode(anyBoolean())
             assertEquals(1, windows.constructed().size)
         }
     }
