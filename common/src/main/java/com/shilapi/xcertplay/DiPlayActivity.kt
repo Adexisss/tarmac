@@ -395,9 +395,13 @@ class DiPlayActivity : ComponentActivity(), AppAppearanceOwner {
         }
     }
     private val bluetoothPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (pendingWireless && JunsunRecoverySettings.enabled(this) &&
-            !JunsunStartGate.valid(this, bluetoothRequest, this)) return@registerForActivityResult
-        if (granted) choosePhone() else permissionHelp(getString(R.string.nearby_devices), getString(R.string.allow_nearby_devices_so_diplay_can_connect_to_your_paired))
+        val request = bluetoothRequest
+        if (request != null && JunsunRecoverySettings.enabled(this) &&
+            !JunsunStartGate.valid(this, request, this)) return@registerForActivityResult
+        if (granted) choosePhone() else {
+            cancelPhoneSelection(request)
+            permissionHelp(getString(R.string.nearby_devices), getString(R.string.allow_nearby_devices_so_diplay_can_connect_to_your_paired))
+        }
     }
     private val vehicleAdapterBluetoothPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) chooseVehicleAdapter()
@@ -7583,6 +7587,16 @@ class DiPlayActivity : ComponentActivity(), AppAppearanceOwner {
             request?.let { putExtra(JunsunStartGate.EXTRA_REQUEST, it.id) }
         })
     }
+    private fun cancelPhoneSelection(request: JunsunStartGate.Ticket?) {
+        if (request != null && !JunsunStartGate.valid(this, request, this)) return
+        JunsunStartGate.cancel(request)
+        // A dismissed old dialog must not clear a newer or transferred connection request.
+        if (recoveryRequest === request) {
+            pendingWireless = false
+            recoveryRequest = null
+        }
+    }
+
     private fun choosePhone() {
         val request = recoveryRequest
         if (Build.VERSION.SDK_INT >= 31 && checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) {
@@ -7592,12 +7606,13 @@ class DiPlayActivity : ComponentActivity(), AppAppearanceOwner {
         val adapter = getSystemService(BluetoothManager::class.java)?.adapter ?: BluetoothAdapter.getDefaultAdapter()
         if (adapter == null) {
             // Android here has no Bluetooth for apps at all, so there is no switch to send the driver to.
-            pendingWireless = false
+            cancelPhoneSelection(request)
             appDialogBuilder().setTitle(getString(R.string.wireless_carplay_2))
                 .setMessage(getString(R.string.bluetooth_cannot_open_connections))
                 .setPositiveButton(getString(R.string.got_it), null).show(); return
         }
         if (!adapter.isEnabled) {
+            cancelPhoneSelection(request)
             // Back from Bluetooth settings and still off: on some head units the switch will not stay on.
             val message = getString(R.string.enable_the_car_s_bluetooth_and_pair_your_iphone_first) +
                 if (bluetoothSettingsVisited) "\n\n" + getString(R.string.bluetooth_will_not_stay_on_hint) else ""
@@ -7611,6 +7626,7 @@ class DiPlayActivity : ComponentActivity(), AppAppearanceOwner {
         }
         val devices = runCatching { adapter.bondedDevices.sortedBy { it.name ?: "" } }.getOrDefault(emptyList())
         if (devices.isEmpty()) {
+            cancelPhoneSelection(request)
             appDialogBuilder().setTitle(getString(R.string.pair_your_iphone))
                 .setMessage(getString(R.string.on_your_iphone_open_settings_bluetooth_and_pair_with_the_c))
                 .setPositiveButton(getString(R.string.open_bluetooth)) { _, _ -> openBluetoothSettings() }
@@ -7621,14 +7637,19 @@ class DiPlayActivity : ComponentActivity(), AppAppearanceOwner {
                 val name = device.name ?: getString(R.string.paired_device)
                 if (devices.count { it.name == device.name } > 1) "$name · ${device.address.takeLast(5)}" else name
             }.toTypedArray()) { _, index ->
+                if (request != null && JunsunRecoverySettings.enabled(this) &&
+                    !JunsunStartGate.valid(this, request, this)) return@setItems
                 val device = devices[index]
                 DiPlayPreferences.savePhone(this, device.address, device.name ?: "iPhone")
                 val start = pendingWireless; pendingWireless = false
                 render()
                 if (start) continueConnection(request, true)
-            }.setNeutralButton(getString(R.string.pair_another)) { _, _ -> openBluetoothSettings() }
-            .setNegativeButton(getString(R.string.cancel)) { _, _ -> pendingWireless = false; JunsunStartGate.cancel(request) }
-            .setOnCancelListener { pendingWireless = false; JunsunStartGate.cancel(request) }.show()
+            }.setNeutralButton(getString(R.string.pair_another)) { _, _ ->
+                cancelPhoneSelection(request)
+                openBluetoothSettings()
+            }
+            .setNegativeButton(getString(R.string.cancel)) { _, _ -> cancelPhoneSelection(request) }
+            .setOnCancelListener { cancelPhoneSelection(request) }.show()
     }
 
     private fun wirelessHelp() {

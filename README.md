@@ -1,4 +1,57 @@
-# Tarmac
+# Tarmac — fork dla Junsun V1 Plus
+
+Rozwijamy własną wersję [Tarmac](https://github.com/Altair571/tarmac) pod **bezprzewodowy CarPlay na radiu Junsun V1 Plus w Kia Sorento XM 2011**. Ten fork znajduje się w [Adexisss/tarmac](https://github.com/Adexisss/tarmac). Aplikację instalujemy na radiu z Androidem; iPhone pozostaje źródłem CarPlay.
+
+## Nad czym pracujemy
+
+Główny cel to pewne łączenie z iPhonem po uruchomieniu auta i odzyskiwanie sesji po utracie połączenia. Chcemy także zachować działającą obsługę przycisków kierownicy przez radio oraz poprawny powrót z kamery cofania.
+
+Docelowy zestaw **nie ma CANBUS**. Nie budujemy własnej integracji CAN. Dokładny firmware, MCU i możliwości systemowego Bluetooth/Wi-Fi trzeba potwierdzić na urządzeniu; sama nazwa Junsun V1 Plus nie oznacza zgodności z adapterami TEYES ani FYT.
+
+W tym forku rozwijamy:
+
+- opcjonalny profil odzyskiwania Junsun: wspólną obsługę żądań startu, zachowanie stanu ponowień przy zmianie ekranu i dodatkową próbę po powrocie wybranego telefonu;
+- respektowanie ręcznego rozłączenia — automatyka pozostaje zatrzymana do świadomego wybrania **Połącz**;
+- zwalnianie żądania startu po przerwanym wyborze telefonu, odmowie uprawnienia lub niedostępnym Bluetooth;
+- polskie tłumaczenia i diagnostykę czasu łączenia;
+- testy regresji, osobny wariant symulacyjny oraz skrypty do budowania i sprawdzania aplikacji.
+
+Profil Junsun jest **eksperymentalny i domyślnie wyłączony**. Włączamy go w **Ustawienia → Zaawansowane → Junsun V1 Plus**; zmiana obowiązuje od następnego połączenia. USB i eksperymentalne Android Auto pozostają w projekcie, ale nie są głównym celem tego forka.
+
+## Co jest sprawdzone, a co jeszcze przed nami
+
+Mamy lokalne kompilacje APK, testy jednostkowe oraz testy symulacji na emulatorze Androida. Symulator sprawdza logikę aplikacji przy utracie sesji, zmianie ekranu i rozłączeniu; **nie odtwarza firmware radia, prawdziwego CarPlay ani fizycznego uśpienia MCU**.
+
+Pełne lokalne kontrole na Windows zgłaszały trzy błędy przygotowania testów dowiązań symbolicznych z powodu braku uprawnień. Nie uznajemy tego za zielone CI; pozostaje weryfikacja całego zestawu na Linuksie.
+
+Nie mamy jeszcze potwierdzenia działania tej wersji z iPhonem na docelowym radiu. Kolejne etapy to pełny przebieg CI, poprawki z audytu i próby sprzętowe: zimny start, uśpienie/wybudzenie, powrót telefonu, ręczne rozłączenie, kamera cofania, rozmowy, Siri oraz dłuższa sesja audio/wideo.
+
+## Dokumentacja naszych prac
+
+- [Plan i wymagania dla Junsuna](JUNSUN_ROADMAP.md)
+- [Zmiany profilu odzyskiwania](JUNSUN_CHANGELOG.md)
+- [Opis symulacji i jej ograniczeń](JUNSUN_SIMULATION.md)
+- [Konfiguracja emulatora](JUNSUN_EMULATOR_SETUP.md)
+- [Dotychczasowe wyniki testów](JUNSUN_TEST_RESULTS.md) i [wyniki emulatora](JUNSUN_EMULATOR_RESULTS.md) — dotyczą opisanych tam przebiegów, nie każdej późniejszej zmiany
+- [Audyt kodu z 30.12.2026](AUDYT-2026-12-30.md)
+
+## Budowanie i testy tego forka
+
+Wymagania środowiska oraz lokalne zasoby potrzebne do samodzielnego połączenia z CarPlay opisuje [docs/BUILD.md](docs/BUILD.md). Zwykła kompilacja źródeł nie wystarcza do potwierdzenia połączenia z iPhonem.
+
+```powershell
+# Kompilacja debug (JDK i Android SDK muszą być skonfigurowane)
+.\gradlew.bat :mobile:assembleDebug
+
+# Testy bramki startowej i wyboru telefonu
+.\gradlew.bat :common:testDebugUnitTest --tests '*JunsunStartGateTest' --tests '*JunsunPhoneSelectionTest'
+```
+
+Pełny zestaw kontroli jest w [AGENTS.md](AGENTS.md) i [.github/workflows/android.yml](.github/workflows/android.yml). Dla przygotowanego lokalnego środowiska Windows dostępne są również `RUN-TESTS.bat`, `START-JUNSUN.bat` i `SIMULATOR-JUNSUN.bat`. Nie zakładają one, że emulator jest fizycznym radiem. `BUILD-RADIO.bat` służy do lokalnego wariantu przeznaczonego do prób na radiu.
+
+## Dokumentacja projektu bazowego
+
+Poniżej zachowujemy opis funkcji, instalacji, ograniczeń i autorstwa projektu bazowego. Opisane integracje z innymi markami nie są potwierdzeniem ich działania na naszym Junsunie. Informacje o wydaniach projektu bazowego należy odróżniać od lokalnych APK tego forka.
 
 **CarPlay and Android Auto for Android head units and phones.**
 
