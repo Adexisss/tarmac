@@ -1,0 +1,6 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_junsun_recovery_title">Junsun V1 Plus (sperimentale)</string>
+    <string name="settings_junsun_recovery_enabled">Junsun V1 Plus – Ripristino avanzato (sperimentale)</string>
+    <string name="settings_junsun_recovery_description">Disattivato: ripristino normale. Attivato: mantiene i tentativi tra le schermate e consente un tentativo quando torna il tuo iPhone. Si applica alla prossima connessione. Dopo la disconnessione, scegli Connetti per ripartire.</string>
+</resources>

@@ -174,7 +174,9 @@ open class CarPlayHostActivity : ComponentActivity() {
     private var pendingDoubleSiri: PendingAssignedSiriDoublePress? = null
     private var delayedDoubleSiri: PendingAssignedSiriDoublePress? = null
     private val legacySiriPresses = mutableSetOf<Triple<Int, Int, Int>>()
-    private val startupRetryBudget = WirelessStartupRetryBudget()
+    private var startupRetryBudget = WirelessStartupRetryBudget()
+    private var junsunRecovery: JunsunRecoveryPolicy? = null
+    private var recoveryHostResumed = false
     private var startupRetryStopped = false
     private var startupRetryButton: View? = null
     private var startupFailureGeneration = -1
@@ -642,6 +644,66 @@ open class CarPlayHostActivity : ComponentActivity() {
     // turning on then runs it at once, instead of after a back-off of up to 30 s.
     private var pendingReconnect: Runnable? = null
     private var reconnectWaitsForBluetooth = false
+    private var reconnectDueUptimeMillis = 0L
+
+    private fun acceptsRecoveryCallback(generation: Int): Boolean = generation == restartGeneration &&
+        (junsunRecovery == null || (junsunRecovery?.owns(this) == true &&
+            CarPlayBackgroundSession.isOwner(this) && !shuttingDown.get() && junsunRecovery?.terminal != true))
+
+    private fun bindJunsunRecovery(policy: JunsunRecoveryPolicy) {
+        policy.bind(this, cancelRetry = {
+            pendingReconnect?.let(mainHandler::removeCallbacks)
+            pendingReconnect = null
+            reconnectScheduled = false
+            reconnectWaitsForBluetooth = false
+        }) {
+            policy.reconnectAttempts = reconnectAttempts
+            policy.startupStopped = startupRetryStopped
+            pendingReconnect?.let(mainHandler::removeCallbacks)
+            pendingReconnect = null
+            reconnectScheduled = false
+            restartGeneration++
+        }
+        junsunRecovery = policy
+        startupRetryBudget = policy.startupBudget
+        reconnectAttempts = policy.reconnectAttempts
+        startupRetryStopped = policy.startupStopped
+        startupRetryButton?.visibility = if (startupRetryStopped) View.VISIBLE else View.GONE
+    }
+
+    internal fun requestJunsunPhoneReturn() {
+        val policy = junsunRecovery ?: return
+        if (!CarPlayBackgroundSession.isOwner(this) || shuttingDown.get() || menuOpen ||
+            handshakeResetInProgress || reconnectScheduled || CarPlayBackgroundSession.active || !policy.phoneReturned()) return
+        startupRetryStopped = false
+        policy.startupStopped = false
+        startupRetryButton?.visibility = View.GONE
+        JunsunRecoveryDiagnostics.reconnect(JunsunRecoveryDiagnostics.Reason.PHONE_RETURN)
+        scheduleReconnect("Selected phone returned", "Selected phone returned", 0L)
+    }
+
+    internal fun recoverySessionState(): String = when {
+        shuttingDown.get() -> "STOPPING"
+        reconnectScheduled -> "WAITING_RECONNECT"
+        CarPlayBackgroundSession.active -> "ACTIVE"
+        startupRetryStopped -> "INACTIVE"
+        controller != null -> "CONNECTING"
+        else -> "IDLE"
+    }
+
+    private fun scheduleJunsunStability(session: AirPlaySession, generation: Int) {
+        val policy = junsunRecovery ?: return
+        val first = policy.firstFrameAt ?: return
+        val remaining = (WirelessStartupPolicy.STABLE_SESSION_MILLIS -
+            (android.os.SystemClock.elapsedRealtime() - first)).coerceAtLeast(0)
+        mainHandler.postDelayed({
+            if (acceptsRecoveryCallback(generation) && policy.state == JunsunRecoveryPolicy.State.ACTIVE && activeAirPlaySession === session &&
+                startupRetryBudget.resetIfStable(session, android.os.SystemClock.elapsedRealtime())) {
+                reconnectAttempts = 0
+                policy.stable()
+            }
+        }, remaining)
+    }
     private val bluetoothOnReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             if (intent.getIntExtra(BluetoothAdapter.EXTRA_STATE, BluetoothAdapter.ERROR) != BluetoothAdapter.STATE_ON) return
@@ -1219,6 +1281,8 @@ open class CarPlayHostActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        if (recoveryHostResumed) JunsunRecoveryDiagnostics.resumed()
+        recoveryHostResumed = true
         WheelKeyService.restoreIfNeeded(this)
         ReverseCameraSwitch.carPlayInFront(this, true)
         hostAppearanceResumed = true
@@ -2155,6 +2219,7 @@ open class CarPlayHostActivity : ComponentActivity() {
                 if (!CarPlayBackgroundSession.isOwner(this@CarPlayHostActivity) ||
                     shuttingDown.get() || menuOpen || handshakeResetInProgress) return@setOnClickListener
                 startupRetryBudget.manualRetry()
+                junsunRecovery?.manualRetry()
                 startupRetryStopped = false
                 reconnectAttempts = 0
                 visibility = View.GONE
@@ -5514,7 +5579,7 @@ open class CarPlayHostActivity : ComponentActivity() {
 
             override fun onCornerMask(session: AirPlaySession, png: ByteArray, displayWidth: Int) {
                 runOnUiThread {
-                    if (controllerGeneration != restartGeneration || shuttingDown.get() ||
+                    if (!acceptsRecoveryCallback(controllerGeneration) || shuttingDown.get() ||
                         blackCornerRadiusDp != CarPlayBlackCornerOverlay.IPHONE_MASK) return@runOnUiThread
                     val active = activeAirPlaySession
                     if (active != null && active !== session) return@runOnUiThread
@@ -5525,7 +5590,7 @@ open class CarPlayHostActivity : ComponentActivity() {
 
             override fun onSessionActive(session: AirPlaySession) {
                 runOnUiThread {
-                    if (controllerGeneration != restartGeneration) {
+                    if (!acceptsRecoveryCallback(controllerGeneration)) {
                         return@runOnUiThread
                     }
                     activeAirPlaySession = session
@@ -5543,7 +5608,8 @@ open class CarPlayHostActivity : ComponentActivity() {
                     showConnectionHelp(null)
                     callPopupSessionReady = true
                     updateCallPopupGuard()
-                    reconnectAttempts = 0
+                    if (junsunRecovery == null) reconnectAttempts = 0
+                    junsunRecovery?.active()
                     logThemeState(ThemeModeDiagnostics.Source.SESSION_ACTIVE, resources.configuration)
                     syncAirPlayDarkMode(ThemeModeDiagnostics.Source.SESSION_ACTIVE)
                     ensureClusterPresentation()
@@ -5561,11 +5627,17 @@ open class CarPlayHostActivity : ComponentActivity() {
 
             override fun onVideoFrameRendered(session: AirPlaySession) {
                 runOnUiThread {
-                    if (controllerGeneration != restartGeneration || activeAirPlaySession !== session || shuttingDown.get()) return@runOnUiThread
+                    if (!acceptsRecoveryCallback(controllerGeneration) || activeAirPlaySession !== session || shuttingDown.get()) return@runOnUiThread
+                    JunsunRecoveryDiagnostics.metrics?.rendered()
                     val firstFrame = startupRetryBudget.firstFrame(session, android.os.SystemClock.elapsedRealtime())
                     if (firstFrame) appendLog("Main video first frame rendered; cluster output may start")
                     ensureClusterPresentation()
                     if (!firstFrame) return@runOnUiThread
+                    if (junsunRecovery != null) {
+                        junsunRecovery?.firstFrameAt = android.os.SystemClock.elapsedRealtime()
+                        scheduleJunsunStability(session, controllerGeneration)
+                        return@runOnUiThread
+                    }
                     mainHandler.postDelayed({
                         if (controllerGeneration == restartGeneration && activeAirPlaySession === session &&
                             !shuttingDown.get() && CarPlayBackgroundSession.isOwner(this@CarPlayHostActivity) &&
@@ -5578,6 +5650,7 @@ open class CarPlayHostActivity : ComponentActivity() {
 
             override fun onSessionEnded(session: AirPlaySession) {
                 runOnUiThread {
+                    if (!acceptsRecoveryCallback(controllerGeneration)) return@runOnUiThread
                     val active = activeAirPlaySession
                     if (active != null && active !== session) {
                         // 探针或非活动握手结束时，保留当前播放会话。
@@ -5586,6 +5659,9 @@ open class CarPlayHostActivity : ComponentActivity() {
                     }
                     if (controllerGeneration != restartGeneration || startupRetryStopped) return@runOnUiThread
                     startupRetryBudget.disconnected()
+                    junsunRecovery?.lost()
+                    JunsunRecoveryDiagnostics.ended(JunsunRecoveryDiagnostics.End.SESSION_ENDED)
+                    JunsunRecoveryDiagnostics.reconnect(JunsunRecoveryDiagnostics.Reason.SESSION_ENDED)
                     activeAirPlaySession = null
                     stopCarData()
                     climateLink.detach(session)
@@ -5611,7 +5687,10 @@ open class CarPlayHostActivity : ComponentActivity() {
 
             override fun onTransportError(message: String) {
                 runOnUiThread {
-                    if (controllerGeneration != restartGeneration || startupRetryStopped) return@runOnUiThread
+                    if (!acceptsRecoveryCallback(controllerGeneration) || startupRetryStopped) return@runOnUiThread
+                    junsunRecovery?.lost()
+                    JunsunRecoveryDiagnostics.ended(JunsunRecoveryDiagnostics.End.TRANSPORT)
+                    JunsunRecoveryDiagnostics.reconnect(JunsunRecoveryDiagnostics.Reason.TRANSPORT)
                     callPopupSessionReady = false
                     updateCallPopupGuard()
                     startupRetryBudget.disconnected()
@@ -5644,7 +5723,7 @@ open class CarPlayHostActivity : ComponentActivity() {
                     return
                 }
                 runOnUiThread {
-                    if (controllerGeneration != restartGeneration) {
+                    if (!acceptsRecoveryCallback(controllerGeneration)) {
                         return@runOnUiThread
                     }
                     DisplayDiagnosticSnapshot.record(this@CarPlayHostActivity, displayDiagnosticAttempt, message)
@@ -5661,7 +5740,9 @@ open class CarPlayHostActivity : ComponentActivity() {
     private fun createStatusReporter(
         controllerGeneration: Int,
     ): (CarPlayStatus) -> Unit = report@{ status ->
-        if (controllerGeneration != restartGeneration) return@report
+        if (controllerGeneration != restartGeneration || (junsunRecovery != null &&
+            (!CarPlayBackgroundSession.isOwner(this) || !junsunRecovery!!.owns(this) || shuttingDown.get()))) return@report
+        if (junsunRecovery?.terminal == true && status !is CarPlayStatus.Failed) return@report
         if (status is CarPlayStatus.RunningControl || status is CarPlayStatus.RunningWireless) {
             controlRunningCount++
             lossSinceControlRunning = false
@@ -5690,8 +5771,13 @@ open class CarPlayHostActivity : ComponentActivity() {
         // Keep the actionable tip readable while automatic retries are in progress.
         // Only a working AirPlay session, or a new failure, replaces it.
         if (status is CarPlayStatus.Failed) showConnectionHelp(status)
+        if (junsunRecovery?.terminal == true) return@report
         when (status) {
             is CarPlayStatus.Failed -> if (status.wifiResetRequired) {
+                JunsunRecoveryDiagnostics.ended(JunsunRecoveryDiagnostics.End.WIFI_RESET_REQUIRED)
+                JunsunRecoveryDiagnostics.reconnect(JunsunRecoveryDiagnostics.Reason.CONFIGURATION)
+                junsunRecovery?.failure(permanent = true)
+                if (junsunRecovery != null) startupRetryStopped = true
                 wifiRecoveryButton?.visibility = View.VISIBLE
             } else {
                 wifiRecoveryButton?.visibility = View.GONE
@@ -5699,6 +5785,13 @@ open class CarPlayHostActivity : ComponentActivity() {
                     if (startupFailureGeneration == controllerGeneration) return@report
                     startupFailureGeneration = controllerGeneration
                 }
+                JunsunRecoveryDiagnostics.ended(if (CarPlayBackgroundSession.active)
+                    JunsunRecoveryDiagnostics.End.TRANSPORT else JunsunRecoveryDiagnostics.End.STARTUP_FAILURE)
+                JunsunRecoveryDiagnostics.reconnect(when {
+                    status.startupFailure?.retryable == false -> JunsunRecoveryDiagnostics.Reason.CONFIGURATION
+                    CarPlayBackgroundSession.active -> JunsunRecoveryDiagnostics.Reason.TRANSPORT
+                    else -> JunsunRecoveryDiagnostics.Reason.STARTUP
+                })
                 reconnectAfterLoss(description, status.startupFailure, englishDescription, status.knownCause)
             }
             else -> Unit
@@ -5707,6 +5800,7 @@ open class CarPlayHostActivity : ComponentActivity() {
 
     private fun adoptBackgroundSession(): Boolean {
         val snapshot = CarPlayBackgroundSession.snapshot() ?: return false
+        if (snapshot.recoveryPolicy != null && CarPlayBackgroundSession.isStopping()) return false
         if (snapshot.controller.isClosed()) {
             CarPlayBackgroundSession.clear(snapshot.controller)
             return false
@@ -5720,6 +5814,8 @@ open class CarPlayHostActivity : ComponentActivity() {
             CarPlayBackgroundSession.stop { mainHandler.post { if (!isDestroyed) maybeStartCarPlay() } }
             return false
         }
+        snapshot.recoveryPolicy?.let(::bindJunsunRecovery)
+        recoveryDiagnosticSession = snapshot.diagnosticSession
         displayDiagnosticAttempt = DisplayDiagnosticSnapshot.currentAttempt(this)
         adbClusterConfigured = AdbClusterRouter.enabled(this) && snapshot.controller.configuredClusterSize() ==
             (DiLink4ClusterDisplay.STREAM_WIDTH to DiLink4ClusterDisplay.STREAM_HEIGHT)
@@ -5772,6 +5868,11 @@ open class CarPlayHostActivity : ComponentActivity() {
         // wheel keys reach the iPhone through it. Restore iOS's captured mask when the controller still
         // owns that live session.
         activeAirPlaySession = snapshot.controller.activeAirPlaySession()
+        activeAirPlaySession?.let { scheduleJunsunStability(it, generation) }
+        junsunRecovery?.pending?.let { retry ->
+            scheduleReconnect(retry.reason, if (retry.waitsForBluetooth) BluetoothRadioCheck.RADIO_OFF else retry.reason,
+                (retry.dueUptimeMillis - android.os.SystemClock.uptimeMillis()).coerceAtLeast(0))
+        }
         ensureClusterPresentation()
         if (blackCornerRadiusDp == CarPlayBlackCornerOverlay.IPHONE_MASK) {
             snapshot.controller.activeIphoneCornerMask()?.let { (session, png, width) ->
@@ -5802,9 +5903,24 @@ open class CarPlayHostActivity : ComponentActivity() {
         return true
     }
 
+    private var recoveryDiagnosticSession: Any = Any()
+
     private fun startCarPlay(size: DisplaySize) {
+        if (JunsunRecoverySettings.enabled(this) && !JunsunStartGate.accepts(this, intent?.getStringExtra(JunsunStartGate.EXTRA_REQUEST))) return
         if (CarPlayBackgroundSession.hasSession() && !CarPlayBackgroundSession.isOwner(this)) return
         if (shuttingDown.get() || menuOpen || handshakeResetInProgress || controller != null) return
+        if (junsunRecovery != null && !JunsunRecoverySettings.enabled(this)) {
+            junsunRecovery?.stopping()
+            junsunRecovery = null
+            startupRetryBudget = WirelessStartupRetryBudget()
+            startupRetryStopped = false
+            reconnectAttempts = 0
+        }
+        if (junsunRecovery == null && wirelessEnabled && JunsunRecoverySettings.enabled(this)) {
+            bindJunsunRecovery(JunsunRecoveryPolicy())
+        }
+        junsunRecovery?.starting()
+        JunsunRecoveryDiagnostics.attempt(recoveryDiagnosticSession)
         val controllerGeneration = restartGeneration
         // Settings → Connection can change the target while this screen stays open (#696).
         mfiTarget = AirPlayPersistence.loadMfiTarget(this)
@@ -5873,21 +5989,25 @@ open class CarPlayHostActivity : ComponentActivity() {
         val pairings = AirPlayPersistence.loadPairings(this) { id, key ->
             AirPlayPersistence.savePairing(this, id, key)
         }
-        val next = CarPlayController(
+        val controllerListener = createSessionListener(controllerGeneration)
+        val controllerReporter = createStatusReporter(controllerGeneration)
+        val next = createHostController(HostControllerInput(this, config, airPlayConfig, airPlayIdentity,
+            pairings, controllerListener, media, controllerReporter)) { CarPlayController(
             context = this,
             config = config,
             airPlayConfig = airPlayConfig,
             identity = airPlayIdentity,
             pairings = pairings,
-            listener = createSessionListener(controllerGeneration),
+            listener = controllerListener,
             media = media,
-            reportStatus = createStatusReporter(controllerGeneration),
+            reportStatus = controllerReporter,
             loadPairRecord = { AirPlayPersistence.loadLockdownRecord(this) },
             savePairRecord = { record -> AirPlayPersistence.saveLockdownRecord(this, record) },
             clearPairRecord = { AirPlayPersistence.clearLockdownRecord(this) },
             locationProvider = locationProvider,
             vehicleStatusProvider = com.shilapi.xcertplay.vehicle.VehicleStatusSources.provider(applicationContext),
-        )
+            recoveryTiming = JunsunRecoveryDiagnostics.metrics,
+        ) }
         controller = next
         resetSidePanel() // a new session starts without the side panel
         updateClusterMapShown()
@@ -5907,6 +6027,10 @@ open class CarPlayHostActivity : ComponentActivity() {
                 finish()
             }
         }
+        CarPlayBackgroundSession.attachRecovery(this, junsunRecovery)
+        CarPlayBackgroundSession.attachDiagnosticSession(this, recoveryDiagnosticSession)
+        JunsunStartGate.registered(intent?.getStringExtra(JunsunStartGate.EXTRA_REQUEST))
+        intent?.removeExtra(JunsunStartGate.EXTRA_REQUEST)
         try {
             ContextCompat.startForegroundService(this, Intent(this, DiPlaySessionService::class.java))
             next.start()
@@ -6232,11 +6356,15 @@ open class CarPlayHostActivity : ComponentActivity() {
         lossSinceControlRunning = true
         if (menuOpen) recoveryPendingAfterMenu = true
         if (shuttingDown.get() || menuOpen || handshakeResetInProgress || startupRetryStopped) return
+        if (junsunRecovery?.terminal == true) return
         if (reconnectScheduled) return
-        val startupDelay = if (startupFailure != null && startupFailure.retryable)
+        val stopPhoneProbe = junsunRecovery?.failure(startupFailure?.retryable == false) == true
+        val startupDelay = if (!stopPhoneProbe && startupFailure != null && startupFailure.retryable)
             startupRetryBudget.nextDelayMillis() else null
-        if (startupFailure != null && startupDelay == null) {
+        if (stopPhoneProbe || (startupFailure != null && startupDelay == null)) {
             startupRetryStopped = true
+            junsunRecovery?.startupStopped = true
+            if (startupFailure?.retryable != false) junsunRecovery?.exhausted()
             startupRetryButton?.visibility = View.VISIBLE
             if (knownCause != null) {
                 setConnectionStage("${getString(ConnectionFailureGuidance.stage(knownCause))}\n" +
@@ -6245,7 +6373,7 @@ open class CarPlayHostActivity : ComponentActivity() {
                 // Its cause is in English, for the report; the help line below says what to check.
                 setConnectionStage("${getString(R.string.hotspot_network_not_ready)}\n" +
                     getString(R.string.wireless_startup_retries_exhausted))
-            } else if (!startupFailure.retryable) {
+            } else if (startupFailure?.retryable == false) {
                 setConnectionStage(reason, englishReason)
             } else {
                 setConnectionStage("$reason\n${getString(R.string.wireless_startup_retries_exhausted)}",
@@ -6266,12 +6394,31 @@ open class CarPlayHostActivity : ComponentActivity() {
             (RECONNECT_DELAY_MILLIS * (1L shl reconnectAttempts.coerceAtMost(4))).coerceAtMost(30_000L)
         }
         reconnectAttempts += 1
+        junsunRecovery?.reconnectAttempts = reconnectAttempts
         appendLog("$reason; retrying in ${delayMillis}ms generation=$generation startupFailure=$startupFailure startupRetries=${startupRetryBudget.retries}")
+        scheduleReconnect(reason, englishReason, delayMillis)
+    }
+
+    /** The only host retry runnable, also transferred during enhanced-profile UI adoption. */
+    private fun scheduleReconnect(reason: String, englishReason: String, delayMillis: Long) {
+        reconnectDueUptimeMillis = android.os.SystemClock.uptimeMillis() + delayMillis
+        val generation = restartGeneration
+        val accepted = junsunRecovery?.queued(JunsunRecoveryPolicy.Retry(reason,
+            android.os.SystemClock.uptimeMillis() + delayMillis,
+            englishReason.contains(BluetoothRadioCheck.RADIO_OFF_MARK, true)))
+        if (accepted == false) return
+        reconnectScheduled = true
         val controlRunsAtFailure = controlRunningCount
         val retry = Runnable {
             reconnectScheduled = false
             pendingReconnect = null
             reconnectWaitsForBluetooth = false
+            if (junsunRecovery != null && !acceptsRecoveryCallback(generation)) return@Runnable
+            if (junsunRecovery?.state == JunsunRecoveryPolicy.State.ACTIVE && activeAirPlaySession != null) {
+                junsunRecovery?.consumeRetry(keepActive = true)
+                return@Runnable
+            }
+            junsunRecovery?.consumeRetry()
             if (menuOpen && generation == restartGeneration) recoveryPendingAfterMenu = true
             if (
                 shuttingDown.get() ||
@@ -6284,7 +6431,7 @@ open class CarPlayHostActivity : ComponentActivity() {
             // A wired attempt can report a failure and still go on: a second CarPlay mode request
             // failed while the iPhone was already switching, and the switch then completed (#873).
             // Leave it alone only if it is still running; a loss after its recovery still restarts.
-            if (controlRunningCount != controlRunsAtFailure && !lossSinceControlRunning) {
+            if (junsunRecovery == null && controlRunningCount != controlRunsAtFailure && !lossSinceControlRunning) {
                 appendLog("Not reconnecting after $reason: the same attempt is running again")
                 return@Runnable
             }
@@ -6301,6 +6448,7 @@ open class CarPlayHostActivity : ComponentActivity() {
         if (shuttingDown.get() || menuOpen || handshakeResetInProgress) return
         val size = activeDisplaySize ?: return
         startupRetryBudget.disconnected()
+        junsunRecovery?.tearingDown()
         startupRetryButton?.visibility = View.GONE
         appendLog(reason)
         activeScreenStreamTypes.clear()
@@ -6489,7 +6637,9 @@ open class CarPlayHostActivity : ComponentActivity() {
         val recoveryPending = recoveryPendingAfterMenu || failure != null
         recoveryPendingAfterMenu = false
         if (reconnect) {
+            JunsunRecoveryDiagnostics.reconnect(JunsunRecoveryDiagnostics.Reason.CONFIGURATION)
             startupRetryBudget.manualRetry()
+            junsunRecovery?.manualRetry()
             startupRetryStopped = false
         }
         if (failure?.startupFailure != null && !reconnect) {
@@ -6507,6 +6657,7 @@ open class CarPlayHostActivity : ComponentActivity() {
 
     private fun exitApplication() {
         if (shuttingDown.get()) return
+        JunsunRecoverySettings.userStop(this)
         restoreSettingsBaseline()
         finishAndRemoveTask()
         shutdown(terminateProcess = true, reason = "settings exit application")
@@ -6514,6 +6665,8 @@ open class CarPlayHostActivity : ComponentActivity() {
 
     private fun shutdown(terminateProcess: Boolean, reason: String, completion: () -> Unit = {}) {
         if (!shuttingDown.compareAndSet(false, true)) { completion(); return }
+        JunsunRecoveryDiagnostics.shutdown()
+        junsunRecovery?.let { if (it.state != JunsunRecoveryPolicy.State.STOPPED_BY_USER) it.stopping() }
         callPopupSessionReady = false
         updateCallPopupGuard()
         resetSidePanel()
@@ -7234,6 +7387,27 @@ internal fun statusBarHiddenByAnotherWindow(display: CarPlaySessionDisplay, widt
 
 /** Process-local hand-off for keeping the CarPlay session alive while no Activity is visible. */
 internal object CarPlayBackgroundSession {
+    private var diagnosticSession: Any = Any()
+    @Synchronized fun attachDiagnosticSession(candidate: Any, token: Any) {
+        if (owner === candidate) diagnosticSession = token
+    }
+    var sessionRevision = 0L
+        private set
+    var recoveryPolicy: JunsunRecoveryPolicy? = null
+        private set
+    @Synchronized fun attachRecovery(candidate: Any, policy: JunsunRecoveryPolicy?) {
+        if (owner === candidate) recoveryPolicy = policy
+    }
+    fun selectedPhoneReturned() { (synchronized(this) { owner } as? CarPlayHostActivity)?.requestJunsunPhoneReturn() }
+    @Synchronized fun isStopping(): Boolean = stopping
+    @Synchronized fun recoveryState(): String = when {
+        stopping -> "STOPPING"
+        recoveryPolicy != null -> recoveryPolicy!!.state.name
+        owner is CarPlayHostActivity -> (owner as CarPlayHostActivity).recoverySessionState()
+        active -> "ACTIVE"
+        stopAction != null -> "INACTIVE"
+        else -> "IDLE"
+    }
     init {
         // Wireless Android Auto must not raise its own Wi-Fi beside a CarPlay session. Before this
         // object exists there is no session, which is Android Auto's default answer.
@@ -7274,6 +7448,8 @@ internal object CarPlayBackgroundSession {
         val width: Int,
         val height: Int,
         val display: CarPlaySessionDisplay,
+        val recoveryPolicy: JunsunRecoveryPolicy? = null,
+        val diagnosticSession: Any = Any(),
     )
 
     private var controller: CarPlayController? = null
@@ -7287,13 +7463,15 @@ internal object CarPlayBackgroundSession {
         val currentController = controller ?: return null
         val currentSink = sink ?: return null
         val currentDisplay = display ?: return null
-        return Snapshot(currentController, currentSink, width, height, currentDisplay)
+        return Snapshot(currentController, currentSink, width, height, currentDisplay, recoveryPolicy, diagnosticSession)
     }
 
     @Synchronized
     fun store(controller: CarPlayController, sink: AndroidMediaSink, width: Int, height: Int,
         owner: Any, display: CarPlaySessionDisplay, stop: (() -> Unit) -> Unit) {
         if (this.controller !== controller) {
+            sessionRevision++
+            recoveryPolicy = null
             callPopupReady = false
             hotspotReady = null
         }
@@ -7309,6 +7487,7 @@ internal object CarPlayBackgroundSession {
     @Synchronized
     fun clear(expected: CarPlayController? = null, keepOwner: Boolean = false) {
         if (expected != null && controller !== expected) return
+        if (!keepOwner) recoveryPolicy = null
         controller = null
         sink = null
         if (!keepOwner) { stopAction = null; owner = null }

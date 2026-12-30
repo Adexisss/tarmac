@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="platform21_cluster_mode">Zadanie zestawu wskaźników Platform 21 (funkcja eksperymentalna)</string>
+    <string name="platform21_cluster_description">Dla adaptacji sterownika 21 w Tang DM-i 2023. Domyślnie wyłączone. Używa tylko zweryfikowanego wyświetlacza projekcji, utrzymuje wyśrodkowaną mapę o połowie szerokości i nie zmienia fabrycznych trybów zestawu wskaźników ani nie wyłącza fabrycznej mapy. Wymaga wcześniej autoryzowanego lokalnego ADB. Zastosowanie tego ustawienia ponownie łączy CarPlay. Ta integracja z projektem głównym wymaga testu w zaparkowanym samochodzie.</string>
+</resources>

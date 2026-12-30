@@ -1,0 +1,6 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_junsun_recovery_title">Junsun V1 Plus（実験的機能）</string>
+    <string name="settings_junsun_recovery_enabled">Junsun V1 Plus – 接続復旧の強化（実験的機能）</string>
+    <string name="settings_junsun_recovery_description">オフ：通常の復旧。オン：画面を切り替えても再試行の状態を保持し、選択した iPhone が戻ったときに一度だけ再試行します。次回の接続時に適用されます。手動で切断した後は「接続」を選ぶまで再開しません。</string>
+</resources>

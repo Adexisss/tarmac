@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ambient_delay_title">Opóźnienie przełączenia</string>
+    <string name="ambient_delay_hint">Wpisz 0–60 sekund. Zero przełącza od razu.</string>
+    <string name="custom_number_error">Wpisz liczbę całkowitą od %1$d do %2$d.</string>
+    <string name="ambient_delay_summary">%1$d s</string>
+</resources>

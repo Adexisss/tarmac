@@ -164,4 +164,13 @@ class AppLocaleTest {
         AppLocale.save(context, AppLocale.SYSTEM)
         assertTrue(manager.applicationLocales.isEmpty)
     }
+
+    @Test fun polishIsSelectableOnAndroid13() {
+        AppLocale.save(context, AppLocale.POLISH)
+        assertEquals("pl", manager.applicationLocales.toLanguageTags())
+        assertEquals(AppLocale.POLISH, AppLocale.preference(context))
+        assertEquals("Polski", AppLocale.displayName(context, AppLocale.POLISH))
+        AppLocale.save(context, AppLocale.SYSTEM)
+        assertTrue(manager.applicationLocales.isEmpty)
+    }
 }

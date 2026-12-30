@@ -20,7 +20,8 @@ class BootReceiver : BroadcastReceiver() {
         if (!launchEnabled) return
 
         try {
-            context.startActivity(CarStartLaunch.intent(context))
+            context.startActivity(CarStartLaunch.intent(context).putExtra(JunsunRecoveryDiagnostics.EXTRA_SOURCE,
+                JunsunRecoveryDiagnostics.Source.BOOT.name))
             StartupDiagnosticSnapshot.launchResult(context)
         } catch (error: RuntimeException) {
             StartupDiagnosticSnapshot.launchResult(context, error)

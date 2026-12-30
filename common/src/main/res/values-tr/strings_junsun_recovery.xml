@@ -1,0 +1,6 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_junsun_recovery_title">Junsun V1 Plus (deneysel)</string>
+    <string name="settings_junsun_recovery_enabled">Junsun V1 Plus – Gelişmiş Kurtarma (deneysel)</string>
+    <string name="settings_junsun_recovery_description">Kapalı: standart kurtarma. Açık: ekranlar arasında yeniden deneme durumunu korur ve seçilen iPhone geri geldiğinde tek denemeye izin verir. Sonraki bağlantıda uygulanır. Bağlantıyı kestikten sonra yeniden başlatmak için Bağlan seçeneğini kullanın.</string>
+</resources>

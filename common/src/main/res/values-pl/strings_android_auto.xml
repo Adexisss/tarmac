@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_android_auto">Android Auto</string>
+    <string name="settings_android_auto">Android Auto (funkcja eksperymentalna)</string>
+    <string name="settings_android_auto_description">Wyświetlaj telefon z Androidem przez kabel USB lub bezprzewodowo. Jeszcze nie przetestowano na każdym telefonie i radiu.</string>
+    <string name="settings_android_auto_identity_installed">Tożsamość radia jest zainstalowana.</string>
+    <string name="settings_android_auto_identity_missing">Nie zainstalowano tożsamości radia, więc Android Auto nie może się połączyć. Plik docs/ANDROID_AUTO.md wyjaśnia, jak dodać ją do własnej kompilacji.</string>
+    <string name="settings_android_auto_last_connection">Ostatnie połączenie: %1$s s od podłączenia do pierwszego obrazu.</string>
+    <string name="settings_android_auto_open">Otwórz Android Auto</string>
+    <string name="settings_android_auto_open_when_plugged_in">Uruchamiaj po podłączeniu telefonu z Androidem</string>
+    <string name="settings_android_auto_open_when_plugged_in_description">Przełącza telefon na Android Auto i otwiera je bez dotykania, niezależnie od tego, czy ta aplikacja jest otwarta. Android raz zapyta, której aplikacji użyć; wybierz tę i „Zawsze”.</string>
+    <string name="settings_android_auto_reconnect">Łącz ponownie automatycznie</string>
+    <string name="settings_android_auto_reconnect_description">Gdy Android Auto się rozłączy, a telefon pozostaje podłączony, połącz ponownie po 1, 2, 4, 8 i 15 sekundach. Odrzucone okno USB ani odrzucona tożsamość nie są ponawiane.</string>
+    <string name="settings_android_auto_picture">Rozmiar obrazu</string>
+    <string name="settings_android_auto_automatic">Automatyczny</string>
+    <string name="settings_android_auto_picture_description">Zostanie zastosowany przy następnym połączeniu Android Auto. Automatyczny wybiera największy rozmiar, który ten ekran wyświetla ostro.</string>
+    <string name="settings_android_auto_density">Gęstość ekranu</string>
+    <string name="settings_android_auto_density_description">Jak duże Android Auto rysuje teksty i przyciski. Wyższa wartość to większe elementy. Zostanie zastosowana przy następnym połączeniu Android Auto.</string>
+    <string name="settings_android_auto_frame_rate">Liczba klatek</string>
+    <string name="settings_android_auto_fps_value">%1$d FPS</string>
+    <string name="settings_android_auto_frame_rate_description">60 FPS jest płynniejsze na szybkim radiu i bardziej obciąża wolne. Zostanie zastosowane przy następnym połączeniu Android Auto.</string>
+    <string name="settings_android_auto_sound">Komunikaty nawigacji i dźwięki systemowe</string>
+    <string name="settings_android_auto_sound_separate">Własne strumienie</string>
+    <string name="settings_android_auto_sound_media">Strumień multimediów</string>
+    <string name="settings_android_auto_sound_description">Własne strumienie pozwalają samochodowi miksować wskazówki z muzyką. Wybierz strumień multimediów, jeśli radio odtwarza tylko ten jeden. Zostanie zastosowane przy następnym połączeniu Android Auto.</string>
+    <string name="settings_android_auto_night">Tryb nocny</string>
+    <string name="settings_android_auto_night_follow">Zgodnie z Androidem</string>
+    <string name="settings_android_auto_night_day">Zawsze dzień</string>
+    <string name="settings_android_auto_night_night">Zawsze noc</string>
+    <string name="settings_android_auto_driving_side">Android Auto umieszcza swoje elementy sterujące po stronie kierowcy ustawionej w: %1$s → %2$s.</string>
+    <string name="settings_android_auto_gps">Źródło GPS</string>
+    <string name="settings_android_auto_gps_phone">Telefon</string>
+    <string name="settings_android_auto_gps_head_unit">Radio</string>
+    <string name="settings_android_auto_gps_description">Radio wysyła do Android Auto własny GPS tego urządzenia, co pomaga tam, gdzie telefon ma słaby zasięg; wymaga dokładnej lokalizacji. Telefon zachowuje własny GPS telefonu. Zostanie zastosowane przy następnym połączeniu Android Auto.</string>
+    <string name="settings_android_auto_next_connection">Zapisano. Zostanie zastosowane przy następnym połączeniu Android Auto.</string>
+    <string name="settings_android_auto_connect_wirelessly">Połącz bezprzewodowo</string>
+    <string name="settings_android_auto_bluetooth">Uruchamiaj, gdy znany telefon połączy się przez Bluetooth</string>
+    <string name="settings_android_auto_bluetooth_description">Uruchamia bezprzewodowe Android Auto z telefonem, który był już tu używany; połącz go raz przyciskiem Połącz bezprzewodowo. Używa Wi-Fi skonfigurowanego dla bezprzewodowego CarPlay, a w przeciwnym razie Wi-Fi Direct.</string>
+    <string name="settings_android_auto_forget_phones">Zapomnij znane telefony (%1$d)</string>
+    <string name="settings_android_auto_wireless_permissions">Bezprzewodowe Android Auto potrzebuje uprawnienia Urządzenia w pobliżu lub Lokalizacja, aby dotrzeć do telefonu. Zezwól na nie w uprawnieniach tej aplikacji.</string>
+</resources>

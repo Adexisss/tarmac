@@ -2,7 +2,6 @@ plugins {
     id("com.android.library")
     alias(libs.plugins.kotlin.compose)
 }
-
 android {
     namespace = "com.shilapi.xcertplay.host"
     compileSdk {
@@ -11,6 +10,13 @@ android {
 
     defaultConfig {
         minSdk = 24
+    }
+
+    buildTypes {
+        create("simulation") {
+            initWith(getByName("debug"))
+            matchingFallbacks += "debug"
+        }
     }
 
     compileOptions {

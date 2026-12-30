@@ -1,0 +1,6 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_junsun_recovery_title">Junsun V1 Plus (تجريبي)</string>
+    <string name="settings_junsun_recovery_enabled">Junsun V1 Plus – الاسترداد المحسّن (تجريبي)</string>
+    <string name="settings_junsun_recovery_description">إيقاف: الاسترداد العادي. تشغيل: الاحتفاظ بحالة إعادة المحاولة بين الشاشات والسماح بمحاولة واحدة عند عودة iPhone المحدد. يسري عند الاتصال التالي. يبقى الاتصال متوقفًا بعد فصله حتى تختار الاتصال.</string>
+</resources>

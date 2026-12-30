@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_head_unit_title">Radio %1$s</string>
+    <string name="settings_head_unit_description">Tarmac rozpoznał to radio. Odczytuje z niego sygnały samochodu i nigdy nic nie wysyła do samochodu.</string>
+    <string name="settings_head_unit_starting_app_on">%1$s otwiera Tarmac po uruchomieniu samochodu i utrzymuje go w działaniu, gdy samochód śpi.</string>
+    <string name="settings_head_unit_starting_app_off">Aby Tarmac otwierał się po uruchomieniu samochodu, wybierz Tarmac jako aplikację startową w ustawieniach %1$s. %1$s będzie wtedy też utrzymywać Tarmac w działaniu, gdy samochód śpi.</string>
+    <string name="settings_head_unit_own_carplay">CarPlay %1$s uruchamia się samo i może przejąć iPhone\'a przed Tarmac. Wyłącz jego automatyczne uruchamianie w ustawieniach %1$s.</string>
+    <string name="settings_head_unit_open_settings">Otwórz ustawienia %1$s</string>
+    <string name="settings_head_unit_mfi_chip">Układ uwierzytelniający (funkcja eksperymentalna)</string>
+    <string name="settings_head_unit_mfi_own">Własny Tarmac</string>
+    <string name="settings_head_unit_mfi_head_unit">Radio (%1$s)</string>
+    <string name="settings_head_unit_mfi_ready">Układ Apple radia na %1$s jest dostępny dla Tarmac. Zmiana zostanie zastosowana przy następnym połączeniu. Nie otwieraj CarPlay %2$s, gdy Tarmac używa układu.</string>
+    <string name="settings_head_unit_mfi_blocked">Układ Apple radia jest na %1$s, ale zasady bezpieczeństwa Androida nie dopuszczają do niego aplikacji, więc Tarmac używa własnej tożsamości.</string>
+    <string name="settings_head_unit_mfi_missing">Tarmac nie znalazł %1$s, więc używa własnej tożsamości.</string>
+    <string name="settings_head_unit_mfi_unknown">Tarmac nie mógł sprawdzić %1$s, więc używa własnej tożsamości.</string>
+    <string name="settings_head_unit_signals_title">Sygnały samochodu %1$s</string>
+    <string name="settings_head_unit_wheel_keys">Przyciski głosu i połączeń dla CarPlay</string>
+    <string name="settings_head_unit_wheel_keys_description">Gdy działa CarPlay, przycisk głosowy na kierownicy otwiera Siri, a przyciski połączeń odbierają i kończą połączenia CarPlay. Wymaga usługi przycisków na kierownicy Tarmac.</string>
+    <string name="settings_head_unit_reverse_description">Podczas cofania Tarmac zostawia ekran kamerze %1$s i otwiera CarPlay dopiero po zakończeniu cofania.</string>
+    <string name="settings_head_unit_signal_state">Samochód włączony: %1$s · Wsteczny: %2$s</string>
+    <string name="settings_head_unit_state_on">tak</string>
+    <string name="settings_head_unit_state_off">nie</string>
+    <string name="settings_head_unit_state_unknown">nieznany</string>
+    <string name="settings_head_unit_vehicle_waiting">Odczyt z CAN-box…</string>
+    <string name="settings_head_unit_vehicle_none">CAN-box nie podaje żadnych wartości.</string>
+    <string name="settings_head_unit_vehicle_values">Prędkość %1$s km/h · Na zewnątrz %2$s °C · Zasięg %3$s km · Naładowanie %4$s %%</string>
+    <string name="settings_head_unit_mfi_head_unit_root">Radio z rootem (%1$s)</string>
+    <string name="settings_head_unit_mfi_root">Otwórz układ za pomocą roota</string>
+    <string name="settings_head_unit_mfi_root_asking">Proszenie o root…</string>
+    <string name="settings_head_unit_mfi_root_ready">Root otworzył układ Apple radia na %1$s. Tarmac używa go przez pomocnika root; nic w systemie nie jest zmieniane. Zmiana zostanie zastosowana przy następnym połączeniu. Nie otwieraj CarPlay %2$s, gdy Tarmac używa układu.</string>
+    <string name="settings_head_unit_mfi_root_failed">Root nie mógł otworzyć %1$s, więc Tarmac używa własnej tożsamości.</string>
+    <string name="settings_head_unit_track_test_title">Testy zestawu wskaźników i HUD (funkcja eksperymentalna)</string>
+    <string name="settings_head_unit_track_test_description">Tarmac przekazuje do %1$s jeden testowy utwór (Tarmac test, CarPlay) tak, jak robią to odtwarzacze %1$s. Obserwuj zestaw wskaźników lub HUD. Nic nie zostanie wysłane, dopóki nie naciśniesz przycisku.</string>
+    <string name="settings_head_unit_track_test_record">Rekord utworu</string>
+    <string name="settings_head_unit_track_test_other">Inne multimedia (14)</string>
+    <string name="settings_head_unit_track_test_media">Multimedia (1)</string>
+    <string name="settings_head_unit_track_test_enter">Ustaw Tarmac jako aktywne źródło</string>
+    <string name="settings_head_unit_track_test_enter_description">Niektóre protokoły samochodowe pokazują tylko utwór aktywnego źródła. Może to przełączyć dźwięk radia na Tarmac.</string>
+    <string name="settings_head_unit_track_test_send">Wyślij testowy utwór</string>
+    <string name="settings_head_unit_track_test_sending">Wysyłanie…</string>
+    <string name="settings_head_unit_track_test_sent">Wysłano. Powiązane wiersze zapisane przez %1$s: %2$d</string>
+    <string name="settings_head_unit_track_test_failed">Nie wysłano: %1$s</string>
+    <string name="settings_head_unit_track_test_nothing_logged">Wysłano, ale %1$s nic o tym nie zapisało. Wypróbuj drugi rekord utworu albo ustaw Tarmac jako aktywne źródło.</string>
+    <string name="settings_head_unit_guidance_test">Wyślij testowy manewr</string>
+    <string name="settings_head_unit_guidance_test_description">Wysyła standardowe wskazówki AMap przez około 10 sekund: za 350 m skręć w lewo w ulicę Tarmac. %1$s przekazuje je do zestawu wskaźników lub HUD tylko w profilach CAN-box, które pokazują wskazówki.</string>
+    <string name="settings_head_unit_test_sent_no_log">Wysłano. Obserwuj zestaw wskaźników lub HUD. Bez roota Tarmac nie może odczytać logu %1$s.</string>
+</resources>

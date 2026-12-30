@@ -160,7 +160,7 @@ internal fun isWirelessHandoffInProgress(
  * All blocking USB/I2C work runs on one worker executor. Status callbacks are delivered on the
  * main thread. This class is the integration seam only and is not evidence of hardware operation.
  */
-class CarPlayController(
+open class CarPlayController(
     context: Context,
     private val config: CarPlayRuntimeConfig,
     private val airPlayConfig: AirPlayConfig,
@@ -174,6 +174,7 @@ class CarPlayController(
     private val clearPairRecord: () -> Unit = {},
     private val locationProvider: Iap2LocationProvider? = null,
     private val vehicleStatusProvider: com.shilapi.xcertplay.transport.VehicleStatusProvider? = null,
+    private val recoveryTiming: RecoveryTiming? = null,
 ) : Closeable {
     init {
         require(!config.locationReportingEnabled || locationProvider != null) {
@@ -338,7 +339,7 @@ class CarPlayController(
     @Volatile private var currentCornerMask: SessionCornerMask? = null
 
     /** The live AirPlay session, for a new host that adopts the running stream without a session-active callback. */
-    fun activeAirPlaySession(): AirPlaySession? = activeSession?.takeIf { !closed && !it.isClosed }
+    open fun activeAirPlaySession(): AirPlaySession? = activeSession?.takeIf { !closed && !it.isClosed }
 
     /** The video session can outlive its Activity; the new host must be able to replay the mask. */
     fun activeIphoneCornerMask(): Triple<AirPlaySession, ByteArray, Int>? {
@@ -481,7 +482,7 @@ class CarPlayController(
         }
     }
 
-    fun attachUi(
+    open fun attachUi(
         listener: AirPlaySessionListener,
         reportStatus: (CarPlayStatus) -> Unit,
     ) {
@@ -506,7 +507,7 @@ class CarPlayController(
         !closed && vpnService?.isAttached() == true
     }
 
-    fun start() {
+    open fun start() {
         synchronized(this) {
             if (closed) return
         }
@@ -1321,6 +1322,7 @@ class CarPlayController(
                 return
             }
 
+            recoveryTiming?.beginAttempt()
             val listenerIdentity = AirPlayListenerIdentity(generation)
             val watchdog = FirstTcpWatchdog(
                 listener = listenerIdentity,
@@ -1346,7 +1348,8 @@ class CarPlayController(
             // Wireless CarPlay begins over Bluetooth: a radio that is off is found before the Wi-Fi is changed.
             val initialAdapter = currentBluetoothAdapter()
             if (initialAdapter != null && initialAdapter.state == BluetoothAdapter.STATE_TURNING_ON) {
-                awaitBluetoothEnabled(initialAdapter, timeoutMillis = 3_000L)
+                if (recoveryTiming == null) awaitBluetoothEnabled(initialAdapter, timeoutMillis = 3_000L)
+                else recoveryTiming.bluetoothWait { awaitBluetoothEnabled(initialAdapter, timeoutMillis = 3_000L) }
             }
             val activeAdapter = currentBluetoothAdapter()
             BluetoothRadioCheck.blockerForState(
@@ -1354,7 +1357,8 @@ class CarPlayController(
                 state = activeAdapter?.state,
                 pausedByDiPlay = BydBluetoothSuspend.isSuspendedByUs(appContext),
             )?.let { throw BluetoothRadioCheck.failure(it) }
-            val hotspotInfo = startWirelessHotspot(generation)
+            val hotspotInfo = if (recoveryTiming == null) startWirelessHotspot(generation)
+                else recoveryTiming.wifiWait { startWirelessHotspot(generation) }
             if (isStaleWirelessRun(generation)) {
                 return
             }
@@ -1436,7 +1440,8 @@ class CarPlayController(
                 ?: throw BluetoothRadioCheck.failure(BluetoothRadioCheck.NO_ADAPTER)
             val bluetoothRecoveryComplete = BydBluetoothSuspend.resumeAndWait(appContext, adapter)
             if (adapter.state == BluetoothAdapter.STATE_TURNING_ON) {
-                awaitBluetoothEnabled(adapter, timeoutMillis = 3_000L)
+                if (recoveryTiming == null) awaitBluetoothEnabled(adapter, timeoutMillis = 3_000L)
+                else recoveryTiming.bluetoothWait { awaitBluetoothEnabled(adapter, timeoutMillis = 3_000L) }
             }
             if (!adapter.isEnabled) throw IOException(BluetoothRadioCheck.RADIO_OFF)
             if (!bluetoothRecoveryComplete) throw IOException("Bluetooth recovery did not complete before the handshake")
@@ -1529,7 +1534,8 @@ class CarPlayController(
             val bluetoothStarted = System.nanoTime()
             val bluetoothConnectMillis: Long
             try {
-                connectBluetoothSocket(socket, device.address)
+                if (recoveryTiming == null) connectBluetoothSocket(socket, device.address)
+                else recoveryTiming.bluetoothWait { connectBluetoothSocket(socket, device.address) }
                 bluetoothConnectMillis = elapsedMillis(bluetoothStarted)
                 connectionDiagnostic("Bluetooth connect completed elapsedMs=$bluetoothConnectMillis " +
                     "socketReportedConnected=${runCatching { socket.isConnected }.getOrNull() ?: "unknown"}")

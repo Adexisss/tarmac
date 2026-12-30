@@ -25,6 +25,7 @@ android {
         targetSdk = 37
         versionCode = 45
         versionName = "0.5.0"
+        testInstrumentationRunner = "com.shilapi.xcertplay.simulationtest.SimulationInstrumentation"
 
     }
 
@@ -44,6 +45,13 @@ android {
     }
 
     buildTypes {
+        create("simulation") {
+            initWith(getByName("debug"))
+            applicationIdSuffix = ".simulation"
+            versionNameSuffix = "-junsun-simulation"
+            matchingFallbacks += "debug"
+            signingConfig = signingConfigs.getByName("debug")
+        }
         debug {
             applicationIdSuffix = ".hudtest"
             versionNameSuffix = "-hud-test"
@@ -62,6 +70,7 @@ android {
     buildFeatures {
         compose = true
     }
+    testBuildType = "simulation"
 }
 
 dependencies {

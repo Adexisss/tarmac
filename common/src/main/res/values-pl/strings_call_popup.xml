@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_hide_byd_call_popup">Ukryj okno połączeń BYD (funkcja eksperymentalna)</string>
+    <string name="settings_hide_byd_call_popup_description">Tylko radia BYD z Androidem 10 lub nowszym. Wymaga zatwierdzonego lokalnego ADB. Ukrywa natywne okno połączeń, gdy połączone CarPlay jest na pierwszym planie; przywraca je w tle. Nie zmienia dźwięku Bluetooth ani nie ukrywa całej aplikacji telefonu.</string>
+</resources>

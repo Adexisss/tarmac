@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_dashboard_display">Ekran zestawu wskaźników</string>
+    <string name="settings_dashboard_display_none">Brak (mapa tylko na środkowym ekranie)</string>
+    <string name="settings_dashboard_display_option">%1$s (%2$d × %3$d)</string>
+    <string name="settings_dashboard_display_missing">%1$s (niepodłączony)</string>
+    <string name="settings_dashboard_display_description">Pokazuje mapę zestawu wskaźników na innym ekranie zgłaszanym przez Androida, np. cyfrowym zestawie wskaźników. Wybierz tylko ekran widoczny dla kierowcy: dla Androida ekran pasażera wygląda tak samo. Zostanie zastosowane przy następnym połączeniu.</string>
+    <string name="settings_dashboard_display_route">Pokaż jako</string>
+    <string name="settings_dashboard_display_route_presentation">Prezentacja (zalecane)</string>
+    <string name="settings_dashboard_display_route_window">Okno aplikacji</string>
+    <string name="settings_dashboard_display_route_description">Jeśli ten ekran pozostaje czarny, wypróbuj Okno aplikacji. Zostanie zastosowane przy następnym połączeniu.</string>
+</resources>

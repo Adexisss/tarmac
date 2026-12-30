@@ -1,0 +1,6 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_junsun_recovery_title">Junsun V1 Plus (экспериментально)</string>
+    <string name="settings_junsun_recovery_enabled">Junsun V1 Plus – Улучшенное восстановление (экспериментально)</string>
+    <string name="settings_junsun_recovery_description">Выкл.: обычное восстановление. Вкл.: сохраняет состояние повторов между экранами и разрешает одну попытку при возвращении выбранного iPhone. Применяется при следующем подключении. После отключения выберите «Подключить» для нового запуска.</string>
+</resources>

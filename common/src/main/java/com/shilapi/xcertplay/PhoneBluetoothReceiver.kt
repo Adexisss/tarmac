@@ -14,8 +14,9 @@ import android.util.Log
 class PhoneBluetoothReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != BluetoothDevice.ACTION_ACL_CONNECTED ||
-            !DiPlayPreferences.connectOnPhoneBluetooth(context) ||
-            CarPlayBackgroundSession.hasSession()) return
+            !DiPlayPreferences.connectOnPhoneBluetooth(context)) return
+        if (CarPlayBackgroundSession.hasSession() && CarPlayBackgroundSession.recoveryPolicy == null) return
+        if (JunsunRecoverySettings.automaticStartBlocked(context)) return
         val selected = DiPlayPreferences.phoneAddress(context) ?: return
         if (Build.VERSION.SDK_INT >= 31 &&
             context.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) return
@@ -27,6 +28,10 @@ class PhoneBluetoothReceiver : BroadcastReceiver() {
         } ?: return
         val address = runCatching { device.address }.getOrNull() ?: return
         if (!address.equals(selected, ignoreCase = true)) return
+        if (CarPlayBackgroundSession.hasSession()) {
+            CarPlayBackgroundSession.selectedPhoneReturned()
+            return
+        }
 
         // The car can send several ACL events during one wake-up. Commit before launching so
         // another receiver instance cannot open a second connection from the same event burst.
@@ -35,14 +40,19 @@ class PhoneBluetoothReceiver : BroadcastReceiver() {
         val previous = prefs.getLong("last_launch_elapsed", 0)
         if (prefs.contains("last_launch_elapsed") && now >= previous && now - previous < 15_000) return
         prefs.edit().putLong("last_launch_elapsed", now).commit()
+        val request = if (JunsunRecoverySettings.enabled(context))
+            JunsunStartGate.begin(context, null, true, automatic = true) ?: return else null
         PhoneWakeDiagnostics.record(context, "matched")
         val launch = Intent(context, DiPlayActivity::class.java).apply {
+            putExtra(JunsunRecoveryDiagnostics.EXTRA_SOURCE, JunsunRecoveryDiagnostics.Source.BLUETOOTH.name)
             putExtra(EXTRA_AUTO_CONNECT, launchToken)
+            request?.let { putExtra(JunsunStartGate.EXTRA_REQUEST, it.id) }
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
         }
         runCatching { context.startActivity(launch) }
             .onSuccess { PhoneWakeDiagnostics.record(context, "startActivity-returned") }
             .onFailure { error ->
+                JunsunStartGate.cancel(request)
                 PhoneWakeDiagnostics.record(context, "failed", error)
                 Log.w("DiPlayPhoneWake", "Bluetooth wake launch failed: ${error.javaClass.simpleName}")
             }

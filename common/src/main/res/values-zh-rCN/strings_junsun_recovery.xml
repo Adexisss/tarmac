@@ -1,0 +1,6 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_junsun_recovery_title">Junsun V1 Plus（实验性）</string>
+    <string name="settings_junsun_recovery_enabled">Junsun V1 Plus – 增强恢复（实验性）</string>
+    <string name="settings_junsun_recovery_description">关闭：标准恢复。开启：在屏幕切换时保留重试状态，并在所选 iPhone 返回时允许重试一次。下次连接时生效。手动断开后，需选择连接才能重新启动。</string>
+</resources>

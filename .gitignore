@@ -48,3 +48,9 @@ site/assets/downloads.json
 
 # Signed builds and release notes made locally. Never commit.
 /release/
+
+# Generated local APKs and source-review bundles.
+/dist/
+/.android-user/
+/.android/
+/.robolectric-download-lock

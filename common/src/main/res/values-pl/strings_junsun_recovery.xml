@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_junsun_recovery_title">Junsun V1 Plus (funkcja eksperymentalna)</string>
+    <string name="settings_junsun_recovery_enabled">Junsun V1 Plus – rozszerzone odzyskiwanie (funkcja eksperymentalna)</string>
+    <string name="settings_junsun_recovery_description">Wyłączone: standardowe odzyskiwanie. Włączone: zachowuje stan ponowień między ekranami i pozwala na jedną ponowną próbę, gdy wybrany iPhone wróci. Zostanie zastosowane przy następnym połączeniu. Po rozłączeniu połączenie pozostaje zatrzymane, dopóki nie wybierzesz Połącz.</string>
+</resources>

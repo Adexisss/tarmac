@@ -170,6 +170,7 @@ internal enum class SettingsSection {
     CAR_GUIDANCE,
     ANDROID_AUTO,
     CARPLAY_ULTRA,
+    JUNSUN_RECOVERY,
 }
 
 internal object SettingsInformationArchitecture {
@@ -198,6 +199,7 @@ internal object SettingsInformationArchitecture {
         ),
         SettingsCategory.DIAGNOSTICS to setOf(SettingsSection.DIAGNOSTICS),
         SettingsCategory.ADVANCED to setOf(
+            SettingsSection.JUNSUN_RECOVERY,
             SettingsSection.CLUSTER_MAP,
             SettingsSection.LAUNCHER_BUBBLE,
             SettingsSection.EXPERIMENTAL_DISPLAY,
@@ -277,6 +279,12 @@ class DiPlayActivity : ComponentActivity(), AppAppearanceOwner {
     private var pendingWireless = false
     private var bluetoothSettingsVisited = false
     private var initialLaunch = true
+    private var junsunWarmResumeRevision = -1L
+    private var recoveryHomeResumed = false
+    private var recoveryRequest: JunsunStartGate.Ticket? = null
+    private var notificationRequest: JunsunStartGate.Ticket? = null
+    private var bluetoothRequest: JunsunStartGate.Ticket? = null
+    private var automaticConnectionRequest = false
     private var notificationTransport = true
     private var exportInProgress = false
     private var usbPermissionOperation: UsbPermissionSetup.Operation? = null
@@ -375,7 +383,7 @@ class DiPlayActivity : ComponentActivity(), AppAppearanceOwner {
         val savedFieldsReadable: Boolean = false,
     )
     private val notificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
-        connect(notificationTransport)
+        continueConnection(notificationRequest, notificationTransport)
     }
     private val tick = object : Runnable {
         override fun run() { refreshStatus(); handler.postDelayed(this, 1000) }
@@ -387,6 +395,8 @@ class DiPlayActivity : ComponentActivity(), AppAppearanceOwner {
         }
     }
     private val bluetoothPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (pendingWireless && JunsunRecoverySettings.enabled(this) &&
+            !JunsunStartGate.valid(this, bluetoothRequest, this)) return@registerForActivityResult
         if (granted) choosePhone() else permissionHelp(getString(R.string.nearby_devices), getString(R.string.allow_nearby_devices_so_diplay_can_connect_to_your_paired))
     }
     private val vehicleAdapterBluetoothPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -461,6 +471,13 @@ class DiPlayActivity : ComponentActivity(), AppAppearanceOwner {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        recordRecoveryLaunch(intent)
+        recoveryRequest = JunsunStartGate.claim(this, savedInstanceState?.getString(JunsunStartGate.EXTRA_REQUEST)
+            ?: intent.getStringExtra(JunsunStartGate.EXTRA_REQUEST), this)
+        notificationRequest = recoveryRequest
+        bluetoothRequest = recoveryRequest
+        notificationTransport = recoveryRequest?.wireless ?: true
+        pendingWireless = savedInstanceState?.getBoolean("recovery_pending_phone", false) ?: false
         // Back on the home page finishes this activity while the session runs on, so the icon lands here.
         if (savedInstanceState == null && isLauncherIntent(intent) && CarPlayBackgroundSession.hasSession()) {
             openProjection(); finish(); return
@@ -503,12 +520,14 @@ class DiPlayActivity : ComponentActivity(), AppAppearanceOwner {
         render()
         scheduleAutomaticVehicleValidation()
         handleWirelessRecovery()
+        if (savedInstanceState != null && recoveryRequest?.stage == JunsunStartGate.Stage.RESERVED)
+            connectAutomatically(recoveryRequest!!.wireless)
         if (consumeBluetoothAutoConnectIntent(intent)) {
             if (initialLaunch) {
                 initialLaunch = false
                 startCarHotspotOnLaunch()
             }
-            handler.post { connect(true) }
+            connectAutomatically(true)
         }
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
@@ -520,6 +539,10 @@ class DiPlayActivity : ComponentActivity(), AppAppearanceOwner {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent); setIntent(intent)
+        recordRecoveryLaunch(intent)
+        intent.getStringExtra(JunsunStartGate.EXTRA_REQUEST)?.let {
+            recoveryRequest = JunsunStartGate.claim(this, it, this)
+        }
         connectionSettingsReturnCategory = null
         // CarPlay runs in its own task, so the launcher icon resumes this one. Settings opened from
         // CarPlay carry a "page" extra, which isLauncherIntent rejects.
@@ -535,17 +558,19 @@ class DiPlayActivity : ComponentActivity(), AppAppearanceOwner {
                 initialLaunch = false
                 startCarHotspotOnLaunch()
             }
-            handler.post { connect(true) }
+            connectAutomatically(true)
         }
     }
     private fun consumeBluetoothAutoConnectIntent(intent: Intent): Boolean {
         val requested = intent.getStringExtra(PhoneBluetoothReceiver.EXTRA_AUTO_CONNECT) == PhoneBluetoothReceiver.launchToken
         intent.removeExtra(PhoneBluetoothReceiver.EXTRA_AUTO_CONNECT)
-        return requested && DiPlayPreferences.connectOnPhoneBluetooth(this) &&
+        return requested && !JunsunRecoverySettings.automaticStartBlocked(this) && DiPlayPreferences.connectOnPhoneBluetooth(this) &&
             DiPlayPreferences.phoneAddress(this) != null && setupError == null &&
             !CarPlayBackgroundSession.hasSession()
     }
     override fun onSaveInstanceState(outState: Bundle) {
+        recoveryRequest?.let { outState.putString(JunsunStartGate.EXTRA_REQUEST, it.id) }
+        outState.putBoolean("recovery_pending_phone", pendingWireless)
         outState.putString("page", page)
         outState.putString("settings_category", settingsCategory.name)
         connectionSettingsReturnCategory?.let { outState.putString("connection_settings_return_category", it.name) }
@@ -612,6 +637,8 @@ class DiPlayActivity : ComponentActivity(), AppAppearanceOwner {
 
     override fun onResume() {
         super.onResume()
+        if (recoveryHomeResumed) JunsunRecoveryDiagnostics.resumed()
+        recoveryHomeResumed = true
         WheelKeyService.restoreIfNeeded(this)
         applyFullscreenMode()
         // Returning from another activity can bring the head unit's own density back.
@@ -640,8 +667,16 @@ class DiPlayActivity : ComponentActivity(), AppAppearanceOwner {
             startCarHotspotOnLaunch()
             if (setupError == null && !CarPlayBackgroundSession.hasSession() &&
                 DiPlayPreferences.autoConnect(this) && requestedPage(intent) == null && page != "setup") {
-                handler.post { connect(DiPlayPreferences.autoConnectWireless(this)) }
+                connectAutomatically(DiPlayPreferences.autoConnectWireless(this))
             }
+        } else if (JunsunRecoverySettings.enabled(this) && junsunWarmResumeRevision != CarPlayBackgroundSession.sessionRevision &&
+            !JunsunRecoverySettings.automaticStartBlocked(this) && setupError == null &&
+            !CarPlayBackgroundSession.hasSession() && DiPlayPreferences.autoConnect(this) &&
+            DiPlayPreferences.autoConnectWireless(this) && DiPlayPreferences.phoneAddress(this) != null &&
+            requestedPage(intent) == null && page == "home") {
+            junsunWarmResumeRevision = CarPlayBackgroundSession.sessionRevision
+            JunsunRecoveryDiagnostics.launched(JunsunRecoveryDiagnostics.Source.WARM_RESUME)
+            connectAutomatically(true)
         }
     }
     override fun onPause() {
@@ -656,6 +691,7 @@ class DiPlayActivity : ComponentActivity(), AppAppearanceOwner {
     }
 
     override fun onDestroy() {
+        if (isFinishing && JunsunStartGate.valid(this, recoveryRequest, this)) JunsunStartGate.cancel(recoveryRequest)
         settingsSearchPopup?.dismiss()
         appearanceObserverRemoval?.invoke()
         appearanceObserverRemoval = null
@@ -1200,7 +1236,7 @@ class DiPlayActivity : ComponentActivity(), AppAppearanceOwner {
         }
         connectButton = homeButton(getString(R.string.connect_phone), true) {
             if (CarPlayBackgroundSession.hasSession()) openProjection()
-            else connect(true)
+            else connectFromUser(true)
         }
         val chooseIphone = homeButton(getString(R.string.choose_iphone), false) { choosePhone() }
         if (sideBySide) {
@@ -1254,6 +1290,7 @@ class DiPlayActivity : ComponentActivity(), AppAppearanceOwner {
         }
         disconnectButton = homeButton(getString(R.string.disconnect), false) {
             disconnectButton?.isEnabled = false
+            JunsunRecoverySettings.userStop(this)
             CarPlayBackgroundSession.stop { runOnUiThread { refreshStatus() } }
         }.apply { visibility = View.GONE }
         if (sideBySide) {
@@ -1282,7 +1319,7 @@ class DiPlayActivity : ComponentActivity(), AppAppearanceOwner {
             // Given the column's height, the list takes it and its rows share it; otherwise each row keeps its own.
             // A short row keeps its tiles low, so Navigation fits under them while a route runs.
             addView(homeList(if (oneRow && dense) HOME_SHORT_ROW_HEIGHT_DP else HOME_ROW_HEIGHT_DP, tiles = oneRow, large = oneRow && !dense,
-                Triple(R.drawable.ic_dp_usb, getString(R.string.connect_with_usb)) { connect(false) } to Tints.orange(appNight),
+                Triple(R.drawable.ic_dp_usb, getString(R.string.connect_with_usb)) { connectFromUser(false) } to Tints.orange(appNight),
                 Triple(com.shilapi.xcertplay.androidauto.R.drawable.ic_android_auto, getString(R.string.home_android_auto)) {
                     startActivity(AndroidAuto.projectionIntent(this@DiPlayActivity))
                 } to Tints.green(appNight),
@@ -2466,6 +2503,8 @@ class DiPlayActivity : ComponentActivity(), AppAppearanceOwner {
     }
 
     private fun allSettingsSections(content: LinearLayout) {
+        filteredSection(content, SettingsSection.JUNSUN_RECOVERY,
+            getString(R.string.settings_junsun_recovery_title), R.drawable.ic_dp_connection, ::junsunRecoverySettings)
         filteredSection(content, SettingsSection.CARPLAY_CONTROLS,
             getString(R.string.carplay_controls), R.drawable.ic_dp_controls) { card ->
             val gestureFingers = listOf(0, 2, 3, 4)
@@ -4306,6 +4345,7 @@ class DiPlayActivity : ComponentActivity(), AppAppearanceOwner {
     })
 
     private fun carHotspotOffDialog() {
+        val request = recoveryRequest
         appDialogBuilder().setTitle(getString(R.string.car_hotspot_is_off))
             .setMessage(getString(R.string.msg_car_hotspot_connect, AirPlayPersistence.loadManualHotspotSsid(this)))
             .setPositiveButton(getString(R.string.open_car_settings)) { _, _ -> openCarWifiSettings() }
@@ -4313,9 +4353,10 @@ class DiPlayActivity : ComponentActivity(), AppAppearanceOwner {
                 // The driver sees the hotspot on: trust that over Android's report, or this dialog would
                 // come back on every tap (#604).
                 CarHotspotSettings.setOffReportIgnored(this, true)
-                connect(true)
+                connectFromUser(true)
             }
-            .setNegativeButton(getString(R.string.cancel), null).show()
+            .setNegativeButton(getString(R.string.cancel)) { _, _ -> JunsunStartGate.cancel(request) }
+            .setOnCancelListener { JunsunStartGate.cancel(request) }.show()
     }
 
     // BYD maps the AOSP tether action to its own hotspot screen; other firmware falls back to Wi-Fi settings.
@@ -4437,7 +4478,7 @@ class DiPlayActivity : ComponentActivity(), AppAppearanceOwner {
         setupFromSettings = false
         setupStep = SetupGuide.STEP_CAR
         render()
-        if (connectNow) connect(AirPlayPersistence.loadWirelessEnabled(this))
+        if (connectNow) connectFromUser(AirPlayPersistence.loadWirelessEnabled(this))
     }
 
     private fun dilinkLabel(generation: DiLinkGeneration) = getString(when (generation) {
@@ -4793,11 +4834,11 @@ class DiPlayActivity : ComponentActivity(), AppAppearanceOwner {
         }
         section(content, getString(R.string.s_3_connect)) { card ->
             card.addView(label(getString(R.string.return_from_car_settings_to_diplay_then_connect_accept_the), 16, MUTED))
-            card.addView(button(getString(R.string.connect_phone), true) { connect(true) }, matchButton(12, 60))
+            card.addView(button(getString(R.string.connect_phone), true) { connectFromUser(true) }, matchButton(12, 60))
         }
         section(content, getString(R.string.prefer_a_cable)) { card ->
             card.addView(label(getString(R.string.use_a_usb_data_cable_and_the_car_s_usb_data_port_unlock_yo), 16, MUTED))
-            card.addView(button(getString(R.string.connect_with_usb), false) { connect(false) }, matchButton(12, 60))
+            card.addView(button(getString(R.string.connect_with_usb), false) { connectFromUser(false) }, matchButton(12, 60))
         }
     }
 
@@ -7433,41 +7474,119 @@ class DiPlayActivity : ComponentActivity(), AppAppearanceOwner {
         parent.addView(space(12))
     }
 
+    private fun junsunRecoverySettings(card: LinearLayout) {
+        toggle(card, getString(R.string.settings_junsun_recovery_enabled),
+            getString(R.string.settings_junsun_recovery_description), JunsunRecoverySettings.enabled(this)) {
+            JunsunRecoverySettings.save(this, it)
+            markReconnectNeeded()
+        }
+    }
+
+    private fun recordRecoveryLaunch(intent: Intent) {
+        val source = intent.getStringExtra(JunsunRecoveryDiagnostics.EXTRA_SOURCE)
+        JunsunRecoveryDiagnostics.opened(JunsunRecoveryDiagnostics.Source.entries.firstOrNull { it.name == source }
+            ?: JunsunRecoveryDiagnostics.Source.LAUNCHER)
+    }
+
+    private fun connectAutomatically(wireless: Boolean) {
+        if (JunsunRecoverySettings.automaticStartBlocked(this)) return
+        if (JunsunRecoverySettings.enabled(this) && CarPlayBackgroundSession.hasSession()) return
+        if (JunsunRecoverySettings.enabled(this)) {
+            val request = recoveryRequest?.takeIf { JunsunStartGate.valid(this, it, this) && it.stage == JunsunStartGate.Stage.RESERVED }
+                ?: JunsunStartGate.begin(this, this, wireless, automatic = true) ?: return
+            recoveryRequest = request
+            junsunWarmResumeRevision = CarPlayBackgroundSession.sessionRevision
+            if (!JunsunStartGate.move(this, request, this, JunsunStartGate.Stage.RESERVED, JunsunStartGate.Stage.QUEUED)) return
+            handler.post {
+                if (JunsunStartGate.move(this, request, this, JunsunStartGate.Stage.QUEUED, JunsunStartGate.Stage.EXECUTING)) {
+                    automaticConnectionRequest = true
+                    try { connect(wireless) } finally { automaticConnectionRequest = false }
+                }
+            }
+            return
+        }
+        handler.post { connectLegacyAutomatically(wireless) }
+    }
+
+    private fun connectLegacyAutomatically(wireless: Boolean) {
+        automaticConnectionRequest = true
+        try { connect(wireless) } finally { automaticConnectionRequest = false }
+    }
+
+    private fun connectFromUser(wireless: Boolean) {
+        JunsunRecoverySettings.explicitConnect(this)
+        if (JunsunRecoverySettings.enabled(this)) {
+            recoveryRequest = JunsunStartGate.begin(this, this, wireless, automatic = false)
+            recoveryRequest?.stage = JunsunStartGate.Stage.EXECUTING
+        }
+        JunsunRecoveryDiagnostics.launched(JunsunRecoveryDiagnostics.Source.MANUAL)
+        connect(wireless)
+    }
+
+    private fun continueConnection(request: JunsunStartGate.Ticket?, wireless: Boolean) {
+        if (JunsunRecoverySettings.enabled(this)) {
+            if (!JunsunStartGate.move(this, request, this, JunsunStartGate.Stage.WAITING, JunsunStartGate.Stage.EXECUTING)) return
+            recoveryRequest = request
+        }
+        connect(wireless)
+    }
+
     private fun connect(wireless: Boolean) {
+        if (JunsunRecoverySettings.enabled(this)) {
+            if (JunsunRecoverySettings.automaticStartBlocked(this)) return
+            if (!JunsunStartGate.valid(this, recoveryRequest, this)) {
+                recoveryRequest = JunsunStartGate.begin(this, this, wireless,
+                    automatic = !CarPlayBackgroundSession.hasSession()) ?: return
+                recoveryRequest?.stage = JunsunStartGate.Stage.EXECUTING
+            }
+            if (recoveryRequest?.stage != JunsunStartGate.Stage.EXECUTING) return
+        }
+        val request = recoveryRequest
         startupHotspotCancelled = true
-        if (wireless && pendingCarHotspotSetup) { toast(getString(R.string.save_your_hotspot_details_in_connection_setup_first)); page = "connection"; render(); return }
-        if (setupError != null) { toast(setupError!!); return }
+        if (wireless && pendingCarHotspotSetup) { JunsunStartGate.cancel(request); toast(getString(R.string.save_your_hotspot_details_in_connection_setup_first)); page = "connection"; render(); return }
+        if (setupError != null) { JunsunStartGate.cancel(request); toast(setupError!!); return }
         if (wireless && AirPlayPersistence.loadWirelessHotspotMode(this) == WirelessHotspotMode.MANUAL &&
             hotspotError(storedSsid(), storedPassword()) != null) {
             pendingCarHotspotSetup = true
             page = "connection"
             render()
             toast(getString(R.string.save_the_name_and_password_from_the_car_s_hotspot_settings))
+            JunsunStartGate.cancel(request)
             return
         }
         if (wireless && carHotspotOff()) { carHotspotOffDialog(); return }
         if (wireless && DiPlayPreferences.phoneAddress(this) == null) {
+            request?.stage = JunsunStartGate.Stage.WAITING
             pendingWireless = true; choosePhone(); return
         }
         val preferences = getSharedPreferences("diplay", MODE_PRIVATE)
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED && !preferences.getBoolean("notification_asked", false)) {
             preferences.edit().putBoolean("notification_asked", true).apply()
             notificationTransport = wireless
+            notificationRequest = request
+            request?.stage = JunsunStartGate.Stage.WAITING
             notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
             return
         }
         val open = {
-            AirPlayPersistence.saveWirelessEnabled(this, wireless)
-            openProjection()
+            if (!JunsunRecoverySettings.enabled(this) || JunsunStartGate.move(this, request, this,
+                    JunsunStartGate.Stage.EXECUTING, JunsunStartGate.Stage.LAUNCHING)) {
+                AirPlayPersistence.saveWirelessEnabled(this, wireless)
+                if (!openProjection(request)) JunsunStartGate.cancel(request)
+            }
         }
         if (CarPlayBackgroundSession.hasSession()) CarPlayBackgroundSession.stop { runOnUiThread { open() } }
         else open()
     }
-    private fun openProjection() {
-        OwnScreenStart.start(this, CarPlayScreen.intent(this).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT))
+    private fun openProjection(request: JunsunStartGate.Ticket? = null): Boolean {
+        return OwnScreenStart.start(this, CarPlayScreen.intent(this).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT).apply {
+            request?.let { putExtra(JunsunStartGate.EXTRA_REQUEST, it.id) }
+        })
     }
     private fun choosePhone() {
+        val request = recoveryRequest
         if (Build.VERSION.SDK_INT >= 31 && checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) {
+            bluetoothRequest = request
             bluetoothPermission.launch(Manifest.permission.BLUETOOTH_CONNECT); return
         }
         val adapter = getSystemService(BluetoothManager::class.java)?.adapter ?: BluetoothAdapter.getDefaultAdapter()
@@ -7506,9 +7625,10 @@ class DiPlayActivity : ComponentActivity(), AppAppearanceOwner {
                 DiPlayPreferences.savePhone(this, device.address, device.name ?: "iPhone")
                 val start = pendingWireless; pendingWireless = false
                 render()
-                if (start) connect(true)
+                if (start) continueConnection(request, true)
             }.setNeutralButton(getString(R.string.pair_another)) { _, _ -> openBluetoothSettings() }
-            .setNegativeButton(getString(R.string.cancel)) { _, _ -> pendingWireless = false }.show()
+            .setNegativeButton(getString(R.string.cancel)) { _, _ -> pendingWireless = false; JunsunStartGate.cancel(request) }
+            .setOnCancelListener { pendingWireless = false; JunsunStartGate.cancel(request) }.show()
     }
 
     private fun wirelessHelp() {
@@ -7530,24 +7650,37 @@ class DiPlayActivity : ComponentActivity(), AppAppearanceOwner {
         appDialogBuilder().setTitle(getString(R.string.reset_carplay_wi_fi_2))
             .setMessage(getString(R.string.this_ends_the_existing_wi_fi_direct_connection_including_o))
             .setPositiveButton(getString(R.string.reset_and_connect)) { _, _ ->
-                CarPlayBackgroundSession.stop { runOnUiThread { resetWirelessGroup() } }
+                JunsunRecoverySettings.explicitConnect(this)
+                if (JunsunRecoverySettings.enabled(this)) {
+                    recoveryRequest = JunsunStartGate.begin(this, this, true, automatic = false)
+                    recoveryRequest?.stage = JunsunStartGate.Stage.EXECUTING
+                }
+                val request = recoveryRequest
+                CarPlayBackgroundSession.stop { runOnUiThread {
+                    if (!JunsunRecoverySettings.enabled(this) || JunsunStartGate.valid(this, request, this)) resetWirelessGroup()
+                } }
             }.setNegativeButton(getString(R.string.cancel), null).show()
     }
 
     private fun resetWirelessGroup() {
+        val request = recoveryRequest
+        fun allowed() = !JunsunRecoverySettings.enabled(this) || JunsunStartGate.valid(this, request, this)
+        fun continueReset() { if (allowed()) connect(true) }
         val manager = getSystemService(android.net.wifi.p2p.WifiP2pManager::class.java)
         if (manager == null) { toast(getString(R.string.this_head_unit_does_not_support_wi_fi_direct)); return }
         val channel = manager.initialize(this, mainLooper, null)
         try {
             manager.requestGroupInfo(channel) { group ->
-                if (group == null) { channel.closeCompat(); connect(true); return@requestGroupInfo }
+                if (!allowed()) { channel.closeCompat(); return@requestGroupInfo }
+                if (group == null) { channel.closeCompat(); continueReset(); return@requestGroupInfo }
                 manager.removeGroup(channel, object : android.net.wifi.p2p.WifiP2pManager.ActionListener {
                     override fun onSuccess() {
                         val deadline = android.os.SystemClock.elapsedRealtime() + 4000
                         fun waitUntilRemoved() {
                             manager.requestGroupInfo(channel) { remaining ->
+                                if (!allowed()) { channel.closeCompat(); return@requestGroupInfo }
                                 when {
-                                    remaining == null -> { channel.closeCompat(); if (!isFinishing && !isDestroyed) connect(true) }
+                                    remaining == null -> { channel.closeCompat(); if (!isFinishing && !isDestroyed) continueReset() }
                                     android.os.SystemClock.elapsedRealtime() >= deadline -> {
                                         channel.closeCompat(); toast(getString(R.string.wi_fi_direct_is_still_busy_close_the_other_projection_app))
                                     }
@@ -7728,6 +7861,7 @@ class DiPlayActivity : ComponentActivity(), AppAppearanceOwner {
         appendLine("Session: ${if (CarPlayBackgroundSession.active) "active" else if (CarPlayBackgroundSession.hasSession()) "connecting" else "stopped"}")
         appendLine("CarPlay screen: ${CarPlayScreen.report(appContext)}")
         appendLine(PhoneWakeDiagnostics.report(appContext))
+        appendLine(JunsunRecoveryDiagnostics.report(appContext))
         appendLine("Head-unit board: ${Build.BOARD}; hardware: ${Build.HARDWARE}; build: ${Build.DISPLAY}")
         appendLine()
         appendLine(BluetoothDiagnosticSnapshot.report(appContext))

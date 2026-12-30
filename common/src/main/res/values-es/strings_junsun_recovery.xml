@@ -1,0 +1,6 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_junsun_recovery_title">Junsun V1 Plus (experimental)</string>
+    <string name="settings_junsun_recovery_enabled">Junsun V1 Plus – Recuperación mejorada (experimental)</string>
+    <string name="settings_junsun_recovery_description">Desactivado: recuperación normal. Activado: conserva los reintentos entre pantallas y permite un intento cuando vuelve el iPhone elegido. Se aplica en la próxima conexión. Tras desconectar, elige Conectar para volver a iniciar.</string>
+</resources>

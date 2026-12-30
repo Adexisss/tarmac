@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_vehicle_adapter">Adapter danych samochodu (funkcja eksperymentalna)</string>
+    <string name="settings_vehicle_adapter_description">Odczytuje naładowanie, zasięg i bieg z adaptera OBD-II lub CAN w samochodach, których radio tego nie podaje. Tarmac tylko odczytuje: adapter OBD-II dostaje standardowe zapytania odczytu, a adapter CAN jest otwierany w trybie tylko do nasłuchu. Nic nigdy nie jest zapisywane do samochodu.</string>
+    <string name="settings_vehicle_adapter_kind">Adapter</string>
+    <string name="settings_vehicle_adapter_off">Wyłączony</string>
+    <string name="settings_vehicle_adapter_obd_bluetooth">OBD-II przez Bluetooth (ELM327, STN)</string>
+    <string name="settings_vehicle_adapter_obd_usb">OBD-II przez USB (STN, CDC-ACM)</string>
+    <string name="settings_vehicle_adapter_can_usb">CAN przez USB (slcan, tylko nasłuch)</string>
+    <string name="settings_vehicle_adapter_bluetooth">Adapter Bluetooth</string>
+    <string name="settings_vehicle_adapter_bluetooth_none">Nie wybrano</string>
+    <string name="settings_vehicle_adapter_bluetooth_empty">Brak sparowanych urządzeń Bluetooth. Najpierw sparuj adapter OBD-II w ustawieniach Bluetooth Androida (PIN to zwykle 1234 lub 0000).</string>
+    <string name="settings_vehicle_adapter_bluetooth_permission">Zezwól na Urządzenia w pobliżu, aby Tarmac mógł połączyć się ze sparowanym adapterem OBD-II.</string>
+    <string name="settings_vehicle_adapter_usb_missing">Nie podłączono adaptera szeregowego USB (CDC-ACM). Adaptery z układem FTDI, CH340 lub CP210x nie są jeszcze obsługiwane.</string>
+    <string name="settings_vehicle_adapter_usb_allow">Zezwól na adapter USB</string>
+    <string name="settings_vehicle_adapter_map">Mapa sygnałów</string>
+    <string name="settings_vehicle_adapter_map_none">Brak</string>
+    <string name="settings_vehicle_adapter_map_custom">Własna</string>
+    <string name="settings_vehicle_adapter_map_can">Adapter CAN potrzebuje mapy sygnałów samochodu (JSON), aby wiedzieć, które ramki zawierają naładowanie, zasięg i bieg.</string>
+    <string name="settings_vehicle_adapter_map_obd">Bez mapy Tarmac odczytuje standardowy PID akumulatora, na który odpowiada niewiele samochodów elektrycznych. Mapa dodaje własne PID samochodu, np. stan naładowania lub bieg.</string>
+    <string name="settings_vehicle_adapter_map_hint">Wklej mapę sygnałów samochodu w formacie JSON</string>
+    <string name="settings_vehicle_adapter_map_remove">Usuń</string>
+    <string name="settings_vehicle_adapter_map_invalid">Nie zapisano mapy sygnałów: %1$s</string>
+    <string name="settings_vehicle_adapter_ev">Naładowanie i zasięg dla Apple Maps</string>
+    <string name="settings_vehicle_adapter_ev_description">Przekazuje iPhone\'owi naładowanie i zasięg z adaptera, aby Apple Maps mogły planować postoje na ładowanie. Zostanie zastosowane przy następnym połączeniu.</string>
+    <string name="settings_vehicle_adapter_full_range">Zasięg przy pełnym naładowaniu</string>
+    <string name="settings_vehicle_adapter_full_range_unknown">Odczytaj z samochodu</string>
+    <string name="settings_vehicle_adapter_full_range_km">%1$d km</string>
+    <string name="settings_vehicle_adapter_full_range_description">Gdy samochód podaje tylko naładowanie, Tarmac oblicza zasięg na podstawie tej wartości. Bez zasięgu iPhone nie dowie się, że to samochód elektryczny.</string>
+    <string name="settings_vehicle_adapter_connectors">Złącza ładowania</string>
+    <string name="settings_vehicle_adapter_state_off">Brak odczytu</string>
+    <string name="settings_vehicle_adapter_state_connecting">Łączenie z adapterem…</string>
+    <string name="settings_vehicle_adapter_state_not_found">Nie znaleziono adaptera. Sprawdź, czy jest podłączony lub sparowany i czy samochód jest włączony.</string>
+    <string name="settings_vehicle_adapter_state_no_permission">Tarmac nie ma jeszcze dostępu do adaptera.</string>
+    <string name="settings_vehicle_adapter_state_no_answer">Adapter nie odpowiedział. Czy zapłon jest włączony?</string>
+    <string name="settings_vehicle_adapter_state_no_listen_only">Ten adapter CAN nie ma trybu tylko do nasłuchu, więc Tarmac go nie otwiera.</string>
+    <string name="settings_vehicle_adapter_state_connected">Połączono</string>
+    <string name="settings_vehicle_adapter_unknown">—</string>
+    <string name="settings_vehicle_adapter_reading">Naładowanie %1$s · zasięg %2$s · bieg %3$s</string>
+</resources>

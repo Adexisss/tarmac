@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="aa_status_connecting">Łączenie z Android Auto…</string>
+    <string name="aa_status_waiting_for_phone">Podłącz telefon z Androidem kablem USB do transmisji danych.</string>
+    <string name="aa_status_permission">Zezwól na dostęp do telefonu w oknie USB.</string>
+    <string name="aa_status_switching">Uruchamianie Android Auto na telefonie…</string>
+    <string name="aa_status_no_identity">Ta kompilacja nie ma tożsamości radia Android Auto, więc Android Auto nie może się połączyć. Zainstaluj ją zgodnie z opisem w docs/ANDROID_AUTO.md.</string>
+    <string name="aa_status_no_usb_host">To urządzenie nie może działać jako host USB, więc nie połączy telefonu kablem.</string>
+    <string name="aa_button_retry">Spróbuj ponownie</string>
+    <string name="aa_button_close">Zamknij</string>
+    <string name="aa_notification_connected">Połączono z Android Auto</string>
+    <string name="aa_action_previous">Poprzedni</string>
+    <string name="aa_action_play_pause">Odtwórz lub wstrzymaj</string>
+    <string name="aa_action_next">Następny</string>
+    <string name="aa_status_ended_by_phone">Android Auto zostało zamknięte na telefonie.</string>
+    <string name="aa_status_reconnecting">Ponowna próba za %1$d s…</string>
+    <string name="aa_failure_permission">Nie zezwolono na dostęp USB do telefonu.</string>
+    <string name="aa_failure_not_android_auto">Ten telefon nie udostępnia Android Auto przez USB. Sprawdź, czy Android Auto jest skonfigurowane i czy kabel przesyła dane.</string>
+    <string name="aa_failure_no_switch">Telefon nie uruchomił Android Auto. Odblokuj go i podłącz ponownie.</string>
+    <string name="aa_failure_usb">Android nie mógł otworzyć połączenia USB z telefonem. Odłącz telefon i podłącz go ponownie.</string>
+    <string name="aa_failure_identity_rejected">Telefon odrzucił tożsamość Android Auto tego radia.</string>
+    <string name="aa_failure_version">Wersja Android Auto na telefonie nie jest zgodna.</string>
+    <string name="aa_failure_silent">Telefon przestał odpowiadać.</string>
+    <string name="aa_failure_disconnected">Telefon został odłączony.</string>
+    <string name="aa_failure_other">Android Auto zatrzymało się: %1$s</string>
+    <string name="aa_status_waiting_for_wireless_phone">Oczekiwanie na telefon przez Bluetooth. Sparuj go z tym radiem i włącz bezprzewodowe Android Auto w jego ustawieniach. Jeśli jest już połączony, wyłącz i włącz w nim Bluetooth.</string>
+    <string name="aa_status_joining_wifi">Telefon łączy się z Wi-Fi tego radia…</string>
+    <string name="aa_button_wireless">Połącz bezprzewodowo</string>
+    <string name="aa_notification_waiting">Oczekiwanie na telefon przez Bluetooth</string>
+    <string name="aa_start_channel">Uruchamianie Android Auto</string>
+    <string name="aa_start_text">Połączono przez Bluetooth. Dotknij, aby uruchomić Android Auto.</string>
+    <string name="aa_start_action">Uruchom Android Auto</string>
+    <string name="aa_failure_bluetooth">Bluetooth jest wyłączony lub ta aplikacja nie może go używać. Włącz Bluetooth i zezwól na Urządzenia w pobliżu.</string>
+    <string name="aa_failure_no_wireless_phone">Żaden telefon nie uruchomił bezprzewodowego Android Auto. Sprawdź, czy telefon jest sparowany z tym radiem i czy bezprzewodowe Android Auto jest włączone w jego ustawieniach.</string>
+    <string name="aa_failure_wifi">Wi-Fi dla telefonu się nie uruchomiło. Bezprzewodowe Android Auto używa sieci skonfigurowanej dla bezprzewodowego CarPlay w Ustawienia → Połączenie.</string>
+    <string name="aa_failure_phone_wifi">Telefon nie mógł połączyć się przez Wi-Fi tego radia.</string>
+    <string name="aa_failure_carplay">CarPlay działa. Zamknij je przed uruchomieniem bezprzewodowego Android Auto.</string>
+</resources>

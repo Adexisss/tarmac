@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_navigation_wheel_volume">Głośność z kierownicy podczas wskazówek nawigacji (funkcja eksperymentalna)</string>
+    <string name="settings_navigation_wheel_volume_description">Podczas głosowych wskazówek CarPlay przyciski głośności regulują wybrany strumień audio nawigacji. W pozostałych sytuacjach przyciski działają zgodnie z radiem. Wymaga uprawnienia ułatwień dostępu dla przycisków na kierownicy. Połączenia, powiększanie mapy i joystick mają pierwszeństwo. Przetestowano lokalnie na radiu Tang platform-21; testy w samochodzie w projekcie głównym są w toku. Automatyczne kierowanie lub kierowanie do multimediów nie jest przechwytywane.</string>
+    <string name="settings_navigation_wheel_service_required">Zezwól na usługę ułatwień dostępu dla przycisków na kierownicy w ustawieniach Androida albo użyj istniejącego przycisku autoryzacji ADB.</string>
+</resources>

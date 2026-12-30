@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hotspot_join_title">Automatyczne dołączanie do hotspotu (funkcja eksperymentalna)</string>
+    <string name="hotspot_join_description">Opcjonalna naprawa dla obsługiwanego oprogramowania z Androidem 13+ i hotspotem samochodu działającym tylko w paśmie 5 GHz. Sprawdzenie przygotowuje prywatną kopię zapasową do przywrócenia bez zmieniania hotspotu. Wymaga autoryzowanego lokalnego ADB na localhost:5555; parowanie debugowania bezprzewodowego TLS nie jest obsługiwane.</string>
+    <string name="hotspot_join_check">Sprawdź naprawę hotspotu</string>
+    <string name="hotspot_join_apply">Dodaj informacje o automatycznym dołączaniu</string>
+    <string name="hotspot_join_restore">Przywróć zapisany hotspot</string>
+    <string name="hotspot_join_working">Sprawdzanie lub aktualizowanie… Po anulowaniu może być potrzebne ponowne sprawdzenie, aby potwierdzić wynik.</string>
+    <string name="hotspot_join_confirm">Na postoju najpierw rozłącz CarPlay i wyłącz hotspot w ustawieniach samochodu. Ta czynność zmienia tylko zapisaną konfigurację hotspotu i weryfikuje jej odczyt. Potem sam włącz hotspot ponownie, aby zaktualizować jego rozgłaszanie. Po wyłączeniu połączone urządzenia zostaną rozłączone. Zachowaj prywatną kopię zapasową na wypadek przywracania.</string>
+    <string name="hotspot_join_disconnect">Rozłącz CarPlay przed zmianą hotspotu.</string>
+    <string name="hotspot_join_ready">Obsługiwana konfiguracja 5 GHz. Przygotowano prywatną pełną kopię zapasową; hotspot nie został jeszcze zmieniony.</string>
+    <string name="hotspot_join_present">Testowane informacje już istnieją. Nie dodano duplikatu; Tarmac nie może przywracać elementu, który już istniał.</string>
+    <string name="hotspot_join_applied">Zapisana konfiguracja zweryfikowana. Włącz hotspot w ustawieniach samochodu, aby zaktualizować rozgłaszanie, a potem sprawdź automatyczne dołączanie. Działanie rozgłaszania i CarPlay nadal wymaga testu na urządzeniu.</string>
+    <string name="hotspot_join_restored">Pełna zapisana konfiguracja przywrócona i zweryfikowana. Włącz hotspot w ustawieniach samochodu.</string>
+    <string name="hotspot_join_unsupported">Nieobsługiwane API, oprogramowanie, pasmo lub sprzeczne informacje producenta. Nie zastosowano naprawy. Użyj obsługiwanej konfiguracji tylko 5 GHz; inne pasma nie zostały zweryfikowane.</string>
+    <string name="hotspot_join_off_required">Hotspot musi być na pewno wyłączony. Rozłącz urządzenia i wyłącz go w ustawieniach samochodu, a potem spróbuj ponownie. Tarmac nie uruchomi go ponownie automatycznie.</string>
+    <string name="hotspot_join_drift">Konfiguracja zmieniła się od utworzenia kopii zapasowej. Niczego nie nadpisano. Sprawdź ponownie; oczekująca kopia do przywrócenia zostaje zachowana.</string>
+    <string name="hotspot_join_firmware_changed">Oprogramowanie się zmieniło. Prywatna kopia zapasowa zostaje zachowana, ale nie można jej bezpiecznie przywrócić na tym oprogramowaniu.</string>
+    <string name="hotspot_join_cancelled">Anulowano przed zapisem. Sprawdź ponownie, aby zobaczyć zachowany stan przywracania.</string>
+    <string name="hotspot_join_failed_restored">Naprawa nie powiodła się lub została anulowana po zapisie. Przywrócono pierwotną konfigurację i zweryfikowano odczyt.</string>
+    <string name="hotspot_join_busy">Trwa inna operacja na hotspocie. Poczekaj, a potem sprawdź ponownie.</string>
+    <string name="hotspot_join_adb_required">Wymaga zatwierdzonego zwykłego lokalnego ADB na localhost:5555. Włącz je i autoryzuj w sposób obsługiwany przez twoje radio. Samo parowanie debugowania bezprzewodowego TLS w Androidzie nie wystarczy.</string>
+    <string name="hotspot_join_recovery">Wynik lub weryfikacja kopii zapasowej są niepewne. Wyłącz hotspot i sprawdź ponownie, zanim przejdziesz dalej. Istniejąca prywatna kopia zapasowa zostaje zachowana; przywrócenie jest możliwe tylko wtedy, gdy konfiguracja nadal się zgadza.</string>
+</resources>

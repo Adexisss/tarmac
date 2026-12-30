@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ambient_light_threshold_title">Próg jasności</string>
+    <string name="ambient_light_threshold_summary">%1$d lux</string>
+    <string name="ambient_light_threshold_value">Próg przełączania (lux)</string>
+    <string name="ambient_light_threshold_hint">Poniżej progu (lux) wybierany jest tryb nocny, a od progu w górę dzienny. Odczyty muszą pozostać po nowej stronie progu przez wybrany czas opóźnienia. Wpisz liczbę całkowitą od 1 do 200000.</string>
+    <string name="ambient_light_threshold_error">Wpisz liczbę całkowitą od 1 do 200000.</string>
+    <string name="ambient_light_reset_defaults">Przywróć domyślne</string>
+</resources>

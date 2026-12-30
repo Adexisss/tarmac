@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_reverse_camera">Kamera cofania</string>
+    <string name="settings_reverse_camera_switch">Przełączaj na kamerę podczas cofania</string>
+    <string name="settings_reverse_camera_switch_description">Gdy samochód wrzuci wsteczny, Tarmac usuwa CarPlay z ekranu lub otwiera wybraną poniżej aplikację kamery, a po wyjściu z biegu wstecznego przywraca CarPlay. CarPlay pozostaje połączone.</string>
+    <string name="settings_reverse_camera_source">Bieg odczytywany z</string>
+    <string name="settings_reverse_camera_source_automatic">Automatycznie</string>
+    <string name="settings_reverse_camera_source_byd">Bieg BYD (ADB)</string>
+    <string name="settings_reverse_camera_source_ecarx">Czujnik Geely / ECARX</string>
+    <string name="settings_reverse_camera_source_adapter">Adapter danych samochodu</string>
+    <string name="settings_reverse_camera_source_broadcast">Komunikat rozgłoszeniowy radia</string>
+    <string name="settings_reverse_camera_source_none">Tarmac nie zna źródła informacji o biegu w tym radiu. Dodaj sygnał biegu do adaptera danych samochodu (Zaawansowane) lub skonfiguruj komunikat rozgłoszeniowy radia.</string>
+    <string name="settings_reverse_camera_source_using">Odczyt biegu z: %1$s</string>
+    <string name="settings_reverse_camera_adapter_no_gear">Mapa adaptera danych samochodu nie zawiera jeszcze sygnału biegu.</string>
+    <string name="settings_reverse_camera_app">Aplikacja kamery</string>
+    <string name="settings_reverse_camera_app_none">Brak (usuń CarPlay z ekranu)</string>
+    <string name="settings_reverse_camera_app_description">Wybierz aplikację kamery radia tylko wtedy, gdy obraz z kamery nie pojawia się sam po usunięciu CarPlay z ekranu.</string>
+    <string name="settings_reverse_camera_broadcast">Komunikat rozgłoszeniowy radia</string>
+    <string name="settings_reverse_camera_broadcast_not_set">Nie ustawiono</string>
+    <string name="settings_reverse_camera_broadcast_action">Akcja komunikatu</string>
+    <string name="settings_reverse_camera_broadcast_extra">Nazwa extra</string>
+    <string name="settings_reverse_camera_broadcast_value">Wartość extra na wstecznym</string>
+    <string name="settings_reverse_camera_broadcast_description">Dla radiów, które sygnalizują cofanie komunikatem rozgłoszeniowym. Znajdź akcję i extra za pomocą aplikacji rejestrującej intencje podczas wrzucania wstecznego, a potem wpisz je tutaj.</string>
+    <string name="settings_reverse_camera_broadcast_remove">Usuń</string>
+    <string name="settings_reverse_camera_return_needed">Aby przywrócić CarPlay po cofaniu, Android wymaga, by Tarmac miał włączone „Wyświetlanie nad innymi aplikacjami” lub usługę przycisków na kierownicy.</string>
+    <string name="settings_reverse_camera_return_allow">Zezwól na wyświetlanie nad innymi aplikacjami</string>
+</resources>

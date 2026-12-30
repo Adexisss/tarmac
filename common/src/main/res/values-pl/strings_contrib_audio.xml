@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="contrib_audio_home_channel_preview_unavailable">Nie można odtworzyć podglądu strumienia audio Androida %1$d na tym urządzeniu.</string>
+    <string name="contrib_audio_home_choice_summary">%1$s · %2$s</string>
+    <string name="contrib_audio_home_media_channel_label">Strumień audio multimediów</string>
+    <string name="contrib_audio_home_nav_channel_label">Strumień audio nawigacji</string>
+    <string name="contrib_audio_home_nav_channel_note">0 = automatyczne kierowanie. Wartości 1–20 wybierają starsze identyfikatory strumieni audio, w tym wyjścia specyficzne dla producenta, jeśli radio je obsługuje. Dotknij wartości, aby ją odsłuchać. Zmiany zostaną zastosowane po ponownym połączeniu.</string>
+    <string name="contrib_audio_home_toggle_audio_focus">Fokus audio</string>
+    <string name="contrib_audio_home_toggle_audio_focus_desc">Multimedia CarPlay przejmują fokus audio. Jeśli po włączeniu znika dźwięk (niektóre radia źle obsługują fokus), wyłącz tę opcję. Zmiany zostaną zastosowane po ponownym połączeniu.</string>
+    <string name="audio_focus_auto_yield">Wyciszaj multimedia przy chwilowej utracie fokusu</string>
+    <string name="audio_focus_auto_yield_desc">Gdy fokus audio jest włączony, wycisza multimedia podczas przerw dźwięku w Androidzie, w tym połączeń. Przywraca dźwięk, gdy fokus wróci. Wyłącz, jeśli twoje radio nie oddaje fokusu. Zmiany zostaną zastosowane po ponownym połączeniu.</string>
+</resources>

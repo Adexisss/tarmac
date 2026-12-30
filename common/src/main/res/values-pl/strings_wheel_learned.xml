@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_wheel_learned_keys">Więcej przycisków na kierownicy</string>
+    <string name="settings_wheel_learned_keys_description">Naucz się dowolnego przycisku, który radio wysyła dla następnego i poprzedniego utworu, odbierania lub rozłączania i ekranu głównego CarPlay. Działają, gdy CarPlay jest połączone; bez sesji CarPlay każdy przycisk zachowuje funkcję samochodu.</string>
+    <string name="settings_wheel_learned_next">następny utwór</string>
+    <string name="settings_wheel_learned_previous">poprzedni utwór</string>
+    <string name="settings_wheel_learned_call">odbierz / rozłącz</string>
+    <string name="settings_wheel_learned_home">ekran główny CarPlay</string>
+    <string name="settings_wheel_learned_keys_hint">Siri i odtwarzanie/pauza mają własne przyciski powyżej. Przycisku używanego tam, do powiększania mapy lub joysticka nie można tu nauczyć. Podczas połączenia działa tylko przycisk odbierania / rozłączania.</string>
+    <string name="settings_wheel_learned_learn">Naucz nowy przycisk</string>
+    <string name="settings_wheel_learned_remove">Usuń ten przycisk</string>
+</resources>

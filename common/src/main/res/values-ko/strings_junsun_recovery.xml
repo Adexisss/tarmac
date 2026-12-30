@@ -1,0 +1,6 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_junsun_recovery_title">Junsun V1 Plus (실험 기능)</string>
+    <string name="settings_junsun_recovery_enabled">Junsun V1 Plus – 향상된 연결 복구 (실험 기능)</string>
+    <string name="settings_junsun_recovery_description">끄기: 기본 복구. 켜기: 화면 전환 시 재시도 상태를 유지하고 선택한 iPhone이 돌아오면 한 번 재시도합니다. 다음 연결부터 적용됩니다. 수동으로 연결을 끊으면 연결을 선택할 때까지 다시 시작하지 않습니다.</string>
+</resources>

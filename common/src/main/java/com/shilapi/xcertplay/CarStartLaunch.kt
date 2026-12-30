@@ -8,6 +8,7 @@ internal object CarStartLaunch {
     // Shaped like the launcher icon's intent: a USB authenticator or iPhone plugged in can open CarPlay
     // before this launch, and DiPlayActivity then returns to that session instead of showing Home over it.
     fun intent(context: Context): Intent = Intent(context, DiPlayActivity::class.java).apply {
+        putExtra(JunsunRecoveryDiagnostics.EXTRA_SOURCE, JunsunRecoveryDiagnostics.Source.CAR_START.name)
         action = Intent.ACTION_MAIN
         addCategory(Intent.CATEGORY_LAUNCHER)
         addFlags(

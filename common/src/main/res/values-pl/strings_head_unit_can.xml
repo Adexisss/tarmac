@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_head_unit_can_title">CAN-box %1$s</string>
+    <string name="settings_head_unit_can_description">Profil CAN-box wybrany w ustawieniach %1$s decyduje o tym, co trafia na wyświetlacze samochodu. Tarmac go odczytuje i nigdy nie zmienia.</string>
+    <string name="settings_head_unit_can_reading">Odczyt profilu CAN-box…</string>
+    <string name="settings_head_unit_can_none">%1$s nie podaje profilu CAN-box. Wybierz swój samochód w ustawieniach %1$s.</string>
+    <string name="settings_head_unit_can_profile">Profil: %1$s (ID %2$s)</string>
+    <string name="settings_head_unit_can_number">protokół %1$d, wariant %2$d</string>
+    <string name="settings_head_unit_can_feature">%1$s: %2$s</string>
+    <string name="settings_head_unit_can_guidance">Wskazówki nawigacji na zestawie wskaźników lub HUD</string>
+    <string name="settings_head_unit_can_track">Tytuł utworu na zestawie wskaźników</string>
+    <string name="settings_head_unit_can_doors">Stan drzwi</string>
+    <string name="settings_head_unit_can_climate">Klimatyzacja</string>
+    <string name="settings_head_unit_can_outside">Temperatura zewnętrzna</string>
+    <string name="settings_head_unit_can_camera">Kamera 360°</string>
+    <string name="settings_head_unit_can_yes">obsługiwane</string>
+    <string name="settings_head_unit_can_no">nieobsługiwane</string>
+    <string name="settings_head_unit_can_root">tylko z rootem</string>
+    <string name="settings_head_unit_can_hint">Sprawdź w samochodzie za pomocą testów zestawu wskaźników i HUD w sekcji Zaawansowane.</string>
+</resources>

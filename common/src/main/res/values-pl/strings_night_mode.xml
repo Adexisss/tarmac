@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="carplay_night_mode">Tryb dzień/noc CarPlay</string>
+    <string name="settings_app_appearance">Wygląd aplikacji</string>
+    <string name="settings_app_appearance_dark">Ciemny</string>
+    <string name="settings_app_appearance_light">Jasny</string>
+    <string name="settings_app_appearance_auto">Automatyczny</string>
+    <string name="settings_app_appearance_description">Automatyczny działa zgodnie z zapisanym ustawieniem dzień/noc CarPlay; gdy CarPlay jest otwarte, zgodnie z bieżącym wynikiem. Jasny i Ciemny są stałe i nie wymagają ponownego połączenia.</string>
+    <string name="settings_switch_to_light_appearance">Przełącz na jasny wygląd</string>
+    <string name="settings_switch_to_dark_appearance">Przełącz na ciemny wygląd</string>
+    <string name="carplay_night_system">Zgodnie z systemem Android</string>
+    <string name="carplay_night_ambient">Zgodnie z oświetleniem otoczenia</string>
+    <string name="carplay_night_day">Zawsze dzień</string>
+    <string name="carplay_night_night">Zawsze noc</string>
+    <string name="carplay_night_schedule">Według harmonogramu</string>
+    <string name="carplay_night_start">Początek nocy</string>
+    <string name="carplay_night_end">Koniec nocy</string>
+    <string name="carplay_night_schedule_hint">Używa czasu lokalnego radia. Ustaw różne godziny początku i końca; zakresy obejmujące północ są obsługiwane.</string>
+    <string name="carplay_night_schedule_same_time">Godziny początku i końca muszą się różnić.</string>
+    <string name="carplay_night_hint">Zapisz i wróć do CarPlay, aby zastosować.</string>
+    <string name="carplay_night_ambient_hint">Używa progu i opóźnienia poniżej. Bez czujnika światła działa zgodnie z Androidem.</string>
+    <string name="carplay_night_time_note">Gdy wygląd w ustawieniach CarPlay jest ustawiony na Automatyczny, CarPlay bierze pod uwagę także czas na iPhonie. Nawet jeśli wybierzesz Zawsze dzień, CarPlay może w nocy nadal wyglądać ciemno.</string>
+</resources>

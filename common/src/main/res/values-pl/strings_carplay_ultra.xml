@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_carplay_ultra">CarPlay Ultra (funkcja eksperymentalna)</string>
+    <string name="settings_carplay_ultra_try">Wypróbuj CarPlay Ultra</string>
+    <string name="settings_carplay_ultra_car_data">Dane samochodu w aplikacji Pojazd</string>
+    <string name="settings_carplay_ultra_car_data_description">Pokazuje w aplikacji Pojazd w CarPlay dane samochodu, które Tarmac już odczytuje, np. poziom naładowania lub paliwa, zasięg, przebieg, opony i temperaturę zewnętrzną. Tylko odczyt: nic nie trafia do samochodu. Każda wartość pojawia się, gdy poda ją źródło w tym radiu: BYD ADB, adapter danych samochodu lub radio TEYES. Zostanie zastosowane przy następnym połączeniu.</string>
+    <string name="settings_carplay_ultra_car_data_next">Następne połączenie: %1$s</string>
+    <string name="settings_carplay_ultra_car_data_none">Na razie nic. Wartość pojawi się od połączenia po tym, jak poda ją źródło w tym radiu: BYD ADB, adapter danych samochodu lub radio TEYES.</string>
+    <string name="settings_carplay_ultra_car_data_fuel">paliwo lub naładowanie</string>
+    <string name="settings_carplay_ultra_car_data_range">zasięg</string>
+    <string name="settings_carplay_ultra_car_data_odometer">przebieg</string>
+    <string name="settings_carplay_ultra_car_data_tyres">ciśnienie w oponach</string>
+    <string name="settings_carplay_ultra_car_data_charging">stan ładowania</string>
+    <string name="settings_carplay_ultra_car_data_energy">energia akumulatora</string>
+    <string name="settings_carplay_ultra_car_data_outside">temperatura zewnętrzna</string>
+    <string name="carplay_vehicle_version">Wersja</string>
+    <string name="carplay_vehicle_fuel">Paliwo</string>
+    <string name="carplay_vehicle_charge">Naładowanie</string>
+    <string name="carplay_vehicle_range">Zasięg</string>
+    <string name="carplay_vehicle_odometer">Przebieg</string>
+    <string name="carplay_vehicle_charging">Ładowanie</string>
+    <string name="carplay_vehicle_yes">Tak</string>
+    <string name="carplay_vehicle_no">Nie</string>
+    <string name="carplay_vehicle_energy">Pozostała energia</string>
+    <string name="carplay_vehicle_outside">Temperatura zewnętrzna</string>
+    <string name="carplay_vehicle_source">Dane samochodu z</string>
+    <string name="carplay_vehicle_source_test">Przykładowe wartości (test)</string>
+    <string name="carplay_vehicle_section_battery">Akumulator</string>
+    <string name="carplay_vehicle_section_fuel">Paliwo</string>
+    <string name="carplay_vehicle_section_tyres">Opony</string>
+    <string name="carplay_vehicle_section_car">Samochód</string>
+    <string name="carplay_vehicle_front_left">Przednia lewa</string>
+    <string name="carplay_vehicle_front_right">Przednia prawa</string>
+    <string name="carplay_vehicle_rear_left">Tylna lewa</string>
+    <string name="carplay_vehicle_rear_right">Tylna prawa</string>
+    <string name="settings_carplay_ultra_try_description">Odpowiada na protokół stanu pojazdu CarPlay. W radiach ze źródłem danych klimatyzacji iPhone pokazuje wtedy klimatyzację samochodu w docku, a gdy na iPhonie wybrano CarPlay Ultra, także w aplikacji Klimatyzacja; w radiach TEYES i FYT aplikacja Radio odtwarza tuner FM radia. Zapisuje też w raporcie diagnostycznym, co wysyła iPhone. Łączy CarPlay ponownie.</string>
+    <string name="settings_carplay_climate_source">Dane klimatyzacji pochodzą z CAN-box %1$s. CarPlay pokaże je, gdy samochód poda stan klimatyzacji.</string>
+    <string name="settings_carplay_climate_none">To radio nie ma źródła danych klimatyzacji, które Tarmac może odczytać, więc CarPlay nie pokazuje sterowania klimatyzacją.</string>
+    <string name="settings_carplay_climate_writes">Zmiany klimatyzacji z iPhone\'a</string>
+    <string name="settings_carplay_climate_writes_description">Wysyła do samochodu zmiany temperatury, nawiewu, klimatyzacji, recyrkulacji, odmrażania i podgrzewania foteli z iPhone\'a przez usługę CAN-box %1$s, krok po kroku. Tarmac sprawdza odpowiedź samochodu po każdym kroku i przestaje wysyłać przy pierwszym, którego samochód nie przyjmie. Tylko funkcje komfortu; własne przełączniki samochodu nadal działają. Działa od razu.</string>
+    <string name="about_livi_attribution">Na podstawie LIVI autorstwa Lasse Heitgresa (https://github.com/f-io/LIVI)</string>
+</resources>

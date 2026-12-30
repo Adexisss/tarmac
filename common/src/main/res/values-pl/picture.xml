@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="picture_adjustments">Regulacja obrazu</string>
+    <string name="picture_live_hint">Na żywo na głównym obrazie CarPlay. Zmiany zapisują się od razu. Oryginał służy tylko do chwilowego porównania.</string>
+    <string name="picture_show_original">Pokaż oryginał</string>
+    <string name="picture_done">Gotowe</string>
+    <string name="picture_brightness">Jasność</string>
+    <string name="picture_contrast">Kontrast</string>
+    <string name="picture_saturation">Nasycenie</string>
+    <string name="picture_warmth">Ciepło barw</string>
+    <string name="picture_reset">Resetuj obraz</string>
+</resources>

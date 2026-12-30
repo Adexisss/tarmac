@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="card_preview_title">Podgląd położenia karty manewru</string>
+    <string name="card_preview_note">Położenie proporcjonalne na całym panelu zestawu wskaźników. Rzeczywista krawędź małego okna zależy od samochodu.</string>
+    <string name="card_preview_full">Pełny ekran</string>
+    <string name="card_preview_small">Małe okno</string>
+</resources>

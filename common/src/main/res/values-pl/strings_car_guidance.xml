@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_car_guidance">Zestaw wskaźników i HUD</string>
+    <string name="settings_car_guidance_switch">Wysyłaj manewry do zestawu wskaźników i HUD</string>
+    <string name="settings_car_guidance_description">Wysyła następny manewr, odległość i ulicę z CarPlay jako standardowy komunikat nawigacji AMap. Radia, których CAN-box lub usługa zestawu wskaźników go nasłuchuje, pokazują je na fabrycznym zestawie wskaźników lub HUD; pozostałe go ignorują. Działa od razu.</string>
+</resources>
