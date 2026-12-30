@@ -37,6 +37,20 @@ Nie mamy jeszcze potwierdzenia działania tej wersji z iPhonem na docelowym radi
 - [Audyt kodu z 30.12.2026](AUDYT-2026-12-30.md)
 - [Integracja mapy z launcherami i limity protokołu](docs/LAUNCHER_INTEGRATION.md#3-embedded-live-map-for-launcher-developers)
 
+## Pobieranie APK z GitHub Actions
+
+Po wysłaniu zmian na `junsun-v1-plus` lub `main` workflow **Android checks** uruchamia testy, lint i kompilację. Gdy wszystkie kontrole zakończą się sukcesem, zapisuje APK jako artefakt **Tarmac-debug-source-only**, dostępny przez 30 dni.
+
+1. Zaloguj się do GitHuba i otwórz zakładkę [Actions tego forka](https://github.com/Adexisss/tarmac/actions/workflows/android.yml).
+2. Jeśli GitHub prosi o włączenie Actions dla forka, włącz je na tej stronie.
+3. Wybierz przebieg **Android checks** dla gałęzi `junsun-v1-plus` i właściwego commita. Poczekaj na zielony wynik.
+4. Na dole strony przebiegu, w sekcji **Artifacts**, kliknij **Tarmac-debug-source-only**.
+5. Rozpakuj pobrany ZIP. W środku znajduje się `mobile-debug.apk` do instalacji na urządzeniu z Androidem.
+
+Możesz również wybrać **Run workflow**, wskazać `junsun-v1-plus` i uruchomić budowanie ręcznie. Przy nieudanych testach lub kompilacji artefakt APK nie jest udostępniany; sprawdź logi oraz artefakt `test-reports`.
+
+To wersja **debug ze źródeł**, bez lokalnych zasobów tożsamości potrzebnych do samodzielnego uwierzytelnienia CarPlay. Budowanie wariantu do prób z iPhonem na radiu opisują poniższa sekcja i [docs/BUILD.md](docs/BUILD.md).
+
 ## Budowanie i testy tego forka
 
 Wymagania środowiska oraz lokalne zasoby potrzebne do samodzielnego połączenia z CarPlay opisuje [docs/BUILD.md](docs/BUILD.md). Zwykła kompilacja źródeł nie wystarcza do potwierdzenia połączenia z iPhonem.
