@@ -84,7 +84,15 @@ Service action: `com.shihab.diplay.action.EMBED_MAP`. The package differs betwee
 | launcher → Tarmac | `3` DETACH | — | Stop showing the map |
 | Tarmac → launcher | `101` ATTACHED | `surfacePackage` (SurfacePackage), `streamActive` (boolean) | Put this into your SurfaceView |
 | Tarmac → launcher | `102` STREAM_STATE | `streamActive` (boolean) | The map started or stopped |
-| Tarmac → launcher | `199` ERROR | `error`: `disabled`, `unsupported` or `bad_request` | The map cannot be shown |
+| Tarmac → launcher | `199` ERROR | `error`: `disabled`, `unsupported`, `bad_request` or `too_many` | The request cannot be completed |
+
+`ATTACH` and `RESIZE` require positive integer dimensions in pixels. Each side must be at most **4096 px**, and the total area must be at most **8,388,608 pixels**. Both landscape and portrait windows are supported, including 3840×2160. Wait until your view has a nonzero size before attaching. `ATTACH` also requires a host token and an explicit, valid `displayId`.
+
+An invalid size or attach parameter returns `bad_request` and leaves an existing map intact. A replacement is installed only after its new view host is ready. If creating the host fails, Tarmac releases the candidate and preserves the previous map. If the platform fails while resizing an existing host, Tarmac releases that host and returns `bad_request`; send a fresh `ATTACH` to recover.
+
+There may be up to **four attached maps per app UID** and **eight in total**. Further requests return `too_many`; replacing your own existing map does not consume another slot. Replacement, resizing and detachment require the UID that attached the map, using the same reply `Messenger`.
+
+Tarmac tracks one Binder death recipient per attached map. It unregisters the recipient and releases the view host when the map is replaced, detached, revoked, or the service is destroyed. Client death and failed replies also release the corresponding map. A queued death callback from a replaced map cannot detach its replacement.
 
 Turning sharing off releases every attached map and sends `ERROR` with `disabled` to its launcher. Treat this as a detach. Enabling sharing again requires a fresh `ATTACH`; old views do not reconnect automatically.
 

@@ -9,10 +9,13 @@ import android.os.IBinder
 import android.os.Looper
 import android.os.Message
 import android.os.Messenger
+import android.os.Parcel
+import android.os.RemoteException
 import android.view.Display
 import android.view.SurfaceControlViewHost
 import android.view.View
 import org.junit.Assert.*
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -27,18 +30,58 @@ import org.robolectric.annotation.LooperMode
 /** Isolate service consent/lifecycle handling from native SurfaceControl rendering. */
 @Implements(SurfaceControlViewHost::class)
 class MapEmbedSurfaceControlHostShadow {
-    @Implementation fun __constructor__(context: Context, display: Display, hostToken: IBinder) = Unit
-    @Implementation fun setView(view: View, width: Int, height: Int) { lastView = view }
-    companion object { var lastView: View? = null; var releases = 0 }
-    @Implementation fun relayout(width: Int, height: Int) = Unit
-    @Implementation fun getSurfacePackage(): SurfaceControlViewHost.SurfacePackage? = null
-    @Implementation fun release() { releases++ }
+    enum class Failure { CONSTRUCTOR, SET_VIEW, SURFACE_PACKAGE, RELAYOUT, RELEASE }
+
+    @Implementation fun __constructor__(context: Context, display: Display, hostToken: IBinder) {
+        constructions++
+        failAt(Failure.CONSTRUCTOR)
+    }
+    @Implementation fun setView(view: View, width: Int, height: Int) {
+        lastView = view
+        sizes += width to height
+        failAt(Failure.SET_VIEW)
+    }
+    @Implementation fun relayout(width: Int, height: Int) {
+        resizes += width to height
+        failAt(Failure.RELAYOUT)
+    }
+    @Implementation fun getSurfacePackage(): SurfaceControlViewHost.SurfacePackage? {
+        failAt(Failure.SURFACE_PACKAGE)
+        return null
+    }
+    @Implementation fun release() {
+        releases++
+        failAt(Failure.RELEASE)
+    }
+    private fun failAt(point: Failure) {
+        if (failure == point) throw IllegalStateException("test view-host failure: $point")
+    }
+
+    companion object {
+        var lastView: View? = null
+        var releases = 0
+        var constructions = 0
+        var failure: Failure? = null
+        val sizes = mutableListOf<Pair<Int, Int>>()
+        val resizes = mutableListOf<Pair<Int, Int>>()
+
+        fun reset() {
+            lastView = null
+            releases = 0
+            constructions = 0
+            failure = null
+            sizes.clear()
+            resizes.clear()
+        }
+    }
 }
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], shadows = [MapEmbedSurfaceControlHostShadow::class])
 @LooperMode(LooperMode.Mode.PAUSED)
 class MapEmbedServiceTest {
+    @Before fun setup() { MapEmbedSurfaceControlHostShadow.reset() }
+
     @Test fun disablingSharingReleasesAlreadyAttachedMaps() {
         MapEmbedSurfaceControlHostShadow.releases = 0
         MapMirrors.streamAspect = MapMirrors.PHYSICAL_STREAM_ASPECT
@@ -103,17 +146,79 @@ class MapEmbedServiceTest {
         val embeds = service.javaClass.getDeclaredField("embeds").apply { isAccessible = true }
             .get(service) as Map<*, *>
 
-        fun attach(client: Messenger = Messenger(Handler(Looper.getMainLooper()) { replies += Message.obtain(it); true })) {
+        fun client() = Messenger(Handler(Looper.getMainLooper()) { replies += Message.obtain(it); true })
+
+        fun attach(
+            client: Messenger = client(),
+            width: Int = 1200,
+            height: Int = 450,
+            displayId: Int = Display.DEFAULT_DISPLAY,
+            hostToken: IBinder? = Binder(),
+        ) {
             endpoint.send(Message.obtain(null, MapEmbedService.MSG_ATTACH).apply {
                 replyTo = client
                 data = Bundle().apply {
-                    putBinder(MapEmbedService.KEY_HOST_TOKEN, Binder())
-                    putInt(MapEmbedService.KEY_DISPLAY_ID, Display.DEFAULT_DISPLAY)
-                    putInt(MapEmbedService.KEY_WIDTH, 1200)
-                    putInt(MapEmbedService.KEY_HEIGHT, 450)
+                    putBinder(MapEmbedService.KEY_HOST_TOKEN, hostToken)
+                    putInt(MapEmbedService.KEY_DISPLAY_ID, displayId)
+                    putInt(MapEmbedService.KEY_WIDTH, width)
+                    putInt(MapEmbedService.KEY_HEIGHT, height)
                 }
             })
             shadowOf(Looper.getMainLooper()).idle()
+        }
+
+        fun resize(client: Messenger, width: Int, height: Int) {
+            endpoint.send(Message.obtain(null, MapEmbedService.MSG_RESIZE).apply {
+                replyTo = client
+                data = Bundle().apply {
+                    putInt(MapEmbedService.KEY_WIDTH, width)
+                    putInt(MapEmbedService.KEY_HEIGHT, height)
+                }
+            })
+            shadowOf(Looper.getMainLooper()).idle()
+        }
+
+        fun detach(client: Messenger) {
+            endpoint.send(Message.obtain(null, MapEmbedService.MSG_DETACH).apply { replyTo = client })
+            shadowOf(Looper.getMainLooper()).idle()
+        }
+
+        fun assertBadRequest() {
+            assertEquals(MapEmbedService.MSG_ERROR, replies.last().what)
+            assertEquals(MapEmbedService.ERROR_BAD_REQUEST, replies.last().data.getString(MapEmbedService.KEY_ERROR))
+        }
+
+        fun trackedClient(): TrackedClient = TrackedClient(client())
+    }
+
+    /** Keep Messenger delivery real while observing death registrations on its Binder proxy. */
+    private class TrackedClient(destination: Messenger) {
+        val binder = TrackingBinder(destination.binder)
+        val messenger = Messenger(binder)
+        init { assertSame(binder, messenger.binder) }
+    }
+
+    private class TrackingBinder(private val destination: IBinder) : Binder() {
+        val recipients = linkedSetOf<IBinder.DeathRecipient>()
+        var links = 0
+        var unlinks = 0
+        var failLink = false
+        var failSend = false
+
+        override fun linkToDeath(recipient: IBinder.DeathRecipient, flags: Int) {
+            links++
+            if (failLink) throw RemoteException("test dead client")
+            recipients += recipient
+        }
+
+        override fun unlinkToDeath(recipient: IBinder.DeathRecipient, flags: Int): Boolean {
+            unlinks++
+            return recipients.remove(recipient)
+        }
+
+        override fun onTransact(code: Int, data: Parcel, reply: Parcel?, flags: Int): Boolean {
+            if (failSend) throw RemoteException("test reply failure")
+            return destination.transact(code, data, reply, flags)
         }
     }
 
@@ -153,5 +258,248 @@ class MapEmbedServiceTest {
         launcher.endpoint.send(Message.obtain(null, MapEmbedService.MSG_DETACH).apply { replyTo = client })
         shadowOf(Looper.getMainLooper()).idle()
         assertEquals(1, launcher.embeds.size)
+    }
+
+    @Test fun invalidSizesAreRefusedBeforeAllocatingAHost() = withService { launcher ->
+        val sizes = listOf(
+            0 to 450, 1200 to 0, -1 to 450, 1200 to -1,
+            Int.MAX_VALUE to Int.MAX_VALUE,
+            (MapEmbedService.MAX_EMBED_DIMENSION + 1) to 1,
+            1 to (MapEmbedService.MAX_EMBED_DIMENSION + 1),
+            4096 to 4096,
+        )
+        sizes.forEach { (width, height) ->
+            launcher.attach(width = width, height = height)
+            launcher.assertBadRequest()
+            assertTrue(launcher.embeds.isEmpty())
+        }
+        assertEquals(0, MapEmbedSurfaceControlHostShadow.constructions)
+    }
+
+    @Test fun landscapePortraitAnd4kWindowsFitTheLimits() = withService { launcher ->
+        val client = launcher.client()
+        listOf(4096 to 2048, 2048 to 4096, 3840 to 2160).forEach { (width, height) ->
+            launcher.attach(client, width, height)
+            assertEquals(MapEmbedService.MSG_ATTACHED, launcher.replies.last().what)
+            assertEquals(width to height, MapEmbedSurfaceControlHostShadow.sizes.last())
+            assertEquals(1, launcher.embeds.size)
+        }
+    }
+
+    @Test fun invalidReplacementPreservesTheExistingMap() = withService { launcher ->
+        val client = launcher.trackedClient()
+        launcher.attach(client.messenger)
+        val original = launcher.embeds[client.binder]
+        launcher.attach(client.messenger, width = 0)
+        launcher.assertBadRequest()
+        launcher.attach(client.messenger, displayId = Int.MAX_VALUE)
+        launcher.assertBadRequest()
+        launcher.attach(client.messenger, hostToken = null)
+        launcher.assertBadRequest()
+        assertSame(original, launcher.embeds[client.binder])
+        assertEquals(1, MapEmbedSurfaceControlHostShadow.constructions)
+        assertEquals(0, MapEmbedSurfaceControlHostShadow.releases)
+        assertEquals(1, client.binder.recipients.size)
+    }
+
+    @Test fun missingDisplayIdIsRefused() = withService { launcher ->
+        launcher.endpoint.send(Message.obtain(null, MapEmbedService.MSG_ATTACH).apply {
+            replyTo = launcher.client()
+            data = Bundle().apply {
+                putBinder(MapEmbedService.KEY_HOST_TOKEN, Binder())
+                putInt(MapEmbedService.KEY_WIDTH, 1200)
+                putInt(MapEmbedService.KEY_HEIGHT, 450)
+            }
+        })
+        shadowOf(Looper.getMainLooper()).idle()
+        launcher.assertBadRequest()
+        assertEquals(0, MapEmbedSurfaceControlHostShadow.constructions)
+    }
+
+    @Test fun invalidResizeKeepsTheCurrentMapAndAValidResizeStillWorks() = withService { launcher ->
+        val client = launcher.client()
+        launcher.attach(client)
+        val original = launcher.embeds[client.binder]
+        listOf(0 to 450, 1200 to -1, Int.MAX_VALUE to 1, 4096 to 4096).forEach { (width, height) ->
+            launcher.resize(client, width, height)
+            launcher.assertBadRequest()
+            assertSame(original, launcher.embeds[client.binder])
+        }
+        assertTrue(MapEmbedSurfaceControlHostShadow.resizes.isEmpty())
+        launcher.resize(client, 640, 480)
+        assertEquals(listOf(640 to 480), MapEmbedSurfaceControlHostShadow.resizes)
+    }
+
+    @Test fun repeatedReplacementKeepsOnlyOneDeathRecipient() = withService { launcher ->
+        val client = launcher.trackedClient()
+        repeat(50) {
+            launcher.attach(client.messenger)
+            assertEquals(1, client.binder.recipients.size)
+            assertEquals(1, launcher.embeds.size)
+        }
+        assertEquals(50, client.binder.links)
+        assertEquals(49, client.binder.unlinks)
+        launcher.detach(client.messenger)
+        assertTrue(client.binder.recipients.isEmpty())
+        assertEquals(50, client.binder.unlinks)
+        assertEquals(50, MapEmbedSurfaceControlHostShadow.releases)
+    }
+
+    @Test fun repeatedAttachAndDetachLeavesNoDeathRecipients() = withService { launcher ->
+        val client = launcher.trackedClient()
+        repeat(50) {
+            launcher.attach(client.messenger)
+            launcher.detach(client.messenger)
+            assertTrue(client.binder.recipients.isEmpty())
+            assertTrue(launcher.embeds.isEmpty())
+        }
+        assertEquals(client.binder.links, client.binder.unlinks)
+    }
+
+    @Test fun queuedDeathFromTheOldMapCannotReleaseItsReplacement() = withService { launcher ->
+        val client = launcher.trackedClient()
+        launcher.attach(client.messenger)
+        val oldDeath = client.binder.recipients.single()
+        launcher.attach(client.messenger)
+        val replacement = launcher.embeds[client.binder]
+        oldDeath.binderDied()
+        shadowOf(Looper.getMainLooper()).idle()
+        assertSame(replacement, launcher.embeds[client.binder])
+        assertEquals(1, client.binder.recipients.size)
+        assertEquals(1, MapEmbedSurfaceControlHostShadow.releases)
+    }
+
+    @Test fun clientDeathReleasesItsMapAndListeners() = withService { launcher ->
+        val before = listenerCounts()
+        val client = launcher.trackedClient()
+        launcher.attach(client.messenger)
+        client.binder.recipients.single().binderDied()
+        shadowOf(Looper.getMainLooper()).idle()
+        assertTrue(launcher.embeds.isEmpty())
+        assertTrue(client.binder.recipients.isEmpty())
+        assertEquals(before, listenerCounts())
+        assertEquals(1, MapEmbedSurfaceControlHostShadow.releases)
+    }
+
+    @Test fun turningSharingOffUnlinksDeathRecipients() = withService { launcher ->
+        val client = launcher.trackedClient()
+        launcher.attach(client.messenger)
+        AirPlayPersistence.saveLauncherMapSharing(launcher.service, false)
+        shadowOf(Looper.getMainLooper()).idle()
+        assertTrue(launcher.embeds.isEmpty())
+        assertTrue(client.binder.recipients.isEmpty())
+        assertEquals(1, client.binder.unlinks)
+    }
+
+    @Test fun serviceDestructionReleasesEveryClientEvenIfHostReleaseThrows() {
+        lateinit var first: TrackedClient
+        lateinit var second: TrackedClient
+        val before = listenerCounts()
+        withService { launcher ->
+            first = launcher.trackedClient()
+            second = launcher.trackedClient()
+            launcher.attach(first.messenger)
+            launcher.attach(second.messenger)
+            MapEmbedSurfaceControlHostShadow.failure = MapEmbedSurfaceControlHostShadow.Failure.RELEASE
+        }
+        assertTrue(first.binder.recipients.isEmpty())
+        assertTrue(second.binder.recipients.isEmpty())
+        assertEquals(2, MapEmbedSurfaceControlHostShadow.releases)
+        assertEquals(before, listenerCounts())
+    }
+
+    @Test fun failedDeathRegistrationDoesNotAllocateAHostOrKeepAReservation() = withService { launcher ->
+        val client = launcher.trackedClient()
+        client.binder.failLink = true
+        launcher.attach(client.messenger)
+        launcher.assertBadRequest()
+        assertTrue(launcher.embeds.isEmpty())
+        assertTrue(client.binder.recipients.isEmpty())
+        assertEquals(0, MapEmbedSurfaceControlHostShadow.constructions)
+        client.binder.failLink = false
+        launcher.attach(client.messenger)
+        assertEquals(MapEmbedService.MSG_ATTACHED, launcher.replies.last().what)
+    }
+
+    @Test fun hostFailuresReleasePartiallyCreatedMaps() = withService { launcher ->
+        val before = listenerCounts()
+        val client = launcher.trackedClient()
+        listOf(
+            MapEmbedSurfaceControlHostShadow.Failure.CONSTRUCTOR,
+            MapEmbedSurfaceControlHostShadow.Failure.SET_VIEW,
+            MapEmbedSurfaceControlHostShadow.Failure.SURFACE_PACKAGE,
+        ).forEach { failure ->
+            MapEmbedSurfaceControlHostShadow.failure = failure
+            launcher.attach(client.messenger)
+            launcher.assertBadRequest()
+            assertTrue(launcher.embeds.isEmpty())
+            assertTrue(client.binder.recipients.isEmpty())
+            assertEquals(before, listenerCounts())
+        }
+        assertEquals(3, client.binder.unlinks)
+        assertEquals(2, MapEmbedSurfaceControlHostShadow.releases)
+        MapEmbedSurfaceControlHostShadow.failure = null
+        launcher.attach(client.messenger)
+        assertEquals(MapEmbedService.MSG_ATTACHED, launcher.replies.last().what)
+    }
+
+    @Test fun failedReplacementReleasesOnlyTheCandidate() = withService { launcher ->
+        val client = launcher.trackedClient()
+        launcher.attach(client.messenger)
+        val original = launcher.embeds[client.binder]
+        val before = listenerCounts()
+        MapEmbedSurfaceControlHostShadow.failure = MapEmbedSurfaceControlHostShadow.Failure.SET_VIEW
+        launcher.attach(client.messenger)
+        launcher.assertBadRequest()
+        assertSame(original, launcher.embeds[client.binder])
+        assertEquals(1, client.binder.recipients.size)
+        assertEquals(before, listenerCounts())
+        assertEquals(1, MapEmbedSurfaceControlHostShadow.releases)
+    }
+
+    @Test fun resizeFailureReleasesTheFailedHost() = withService { launcher ->
+        val before = listenerCounts()
+        val client = launcher.trackedClient()
+        launcher.attach(client.messenger)
+        MapEmbedSurfaceControlHostShadow.failure = MapEmbedSurfaceControlHostShadow.Failure.RELAYOUT
+        launcher.resize(client.messenger, 640, 480)
+        launcher.assertBadRequest()
+        assertTrue(launcher.embeds.isEmpty())
+        assertTrue(client.binder.recipients.isEmpty())
+        assertEquals(before, listenerCounts())
+        assertEquals(1, MapEmbedSurfaceControlHostShadow.releases)
+    }
+
+    @Test fun failedReplyReleasesTheNewHost() = withService { launcher ->
+        val before = listenerCounts()
+        val client = launcher.trackedClient()
+        client.binder.failSend = true
+        launcher.attach(client.messenger)
+        assertTrue(launcher.embeds.isEmpty())
+        assertTrue(client.binder.recipients.isEmpty())
+        assertEquals(before, listenerCounts())
+        assertEquals(1, MapEmbedSurfaceControlHostShadow.releases)
+    }
+
+    @Test fun anotherUidCannotReplaceResizeOrDetachAnExistingMap() = withService { launcher ->
+        val client = launcher.client()
+        launcher.attach(client)
+        val original = launcher.embeds[client.binder]
+        ShadowBinder.setCallingUid(Binder.getCallingUid() + 1)
+        launcher.attach(client)
+        launcher.assertBadRequest()
+        launcher.resize(client, 640, 480)
+        launcher.assertBadRequest()
+        launcher.detach(client)
+        launcher.assertBadRequest()
+        assertSame(original, launcher.embeds[client.binder])
+        assertTrue(MapEmbedSurfaceControlHostShadow.resizes.isEmpty())
+    }
+
+    private fun listenerCounts(): Pair<Int, Int> {
+        fun count(name: String) = (MapMirrors::class.java.getDeclaredField(name).apply {
+            isAccessible = true
+        }.get(MapMirrors) as Collection<*>).size
+        return count("streamListeners") to count("aspectListeners")
     }
 }

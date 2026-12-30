@@ -14,7 +14,6 @@ import android.os.IBinder
 import android.os.Looper
 import android.os.Message
 import android.os.Messenger
-import android.os.RemoteException
 import android.util.Log
 import android.view.Gravity
 import android.view.Surface
@@ -56,8 +55,9 @@ class MapEmbedService : Service() {
         destroyed = true
         stopObservingSharing?.invoke()
         stopObservingSharing = null
-        embeds.values.toList().forEach { it.release() }
+        val attached = embeds.values.toList()
         embeds.clear()
+        attached.forEach { it.release() }
         super.onDestroy()
     }
 
@@ -69,12 +69,40 @@ class MapEmbedService : Service() {
     }
 
     private fun handle(message: Message) {
+        if (destroyed) return
         val client = message.replyTo ?: return
         val caller = packageManager.getNameForUid(message.sendingUid) ?: "uid ${message.sendingUid}"
-        when (message.what) {
-            MSG_ATTACH -> attach(client, caller, message.sendingUid, message.data)
-            MSG_RESIZE -> embeds[client.binder]?.resize(message.data.getInt(KEY_WIDTH), message.data.getInt(KEY_HEIGHT))
-            MSG_DETACH -> embeds.remove(client.binder)?.release()
+        try {
+            when (message.what) {
+                MSG_ATTACH -> attach(client, caller, message.sendingUid, message.data)
+                MSG_RESIZE, MSG_DETACH -> {
+                    val embed = embeds[client.binder] ?: return
+                    if (embed.uid != message.sendingUid) {
+                        refuse(client, caller, ERROR_BAD_REQUEST)
+                        return
+                    }
+                    if (message.what == MSG_DETACH) {
+                        removeEmbed(client.binder, embed)
+                        return
+                    }
+                    val width = message.data.getInt(KEY_WIDTH)
+                    val height = message.data.getInt(KEY_HEIGHT)
+                    if (!validSize(width, height)) {
+                        refuse(client, caller, ERROR_BAD_REQUEST)
+                        return
+                    }
+                    try {
+                        embed.resize(width, height)
+                    } catch (error: Exception) {
+                        removeEmbed(client.binder, embed)
+                        throw error
+                    }
+                }
+            }
+        } catch (error: Exception) {
+            // A malformed Bundle or platform view-host failure must not end the CarPlay process.
+            Log.w(TAG, "Map request failed: ${error.javaClass.simpleName}")
+            refuse(client, caller, ERROR_BAD_REQUEST)
         }
     }
 
@@ -83,17 +111,23 @@ class MapEmbedService : Service() {
             refuse(client, caller, ERROR_UNSUPPORTED)
             return
         }
+        val width = data.getInt(KEY_WIDTH)
+        val height = data.getInt(KEY_HEIGHT)
+        val hostToken = data.getBinder(KEY_HOST_TOKEN)
+        val previous = embeds[client.binder]
         val error = when {
             !AirPlayPersistence.loadLauncherMapSharing(this) -> ERROR_DISABLED
-            data.getBinder(KEY_HOST_TOKEN) == null -> ERROR_BAD_REQUEST
+            hostToken == null || !data.containsKey(KEY_DISPLAY_ID) || !validSize(width, height) -> ERROR_BAD_REQUEST
+            previous != null && previous.uid != uid -> ERROR_BAD_REQUEST
             else -> null
         }
         if (error != null) {
             refuse(client, caller, error)
             return
         }
-        embeds.remove(client.binder)?.release()
-        if (embeds.size >= MAX_EMBEDS || embeds.values.count { it.uid == uid } >= MAX_EMBEDS_PER_UID) {
+        val replacing = if (previous == null) 0 else 1
+        if (embeds.size - replacing >= MAX_EMBEDS ||
+            embeds.values.count { it.uid == uid } - replacing >= MAX_EMBEDS_PER_UID) {
             refuse(client, caller, ERROR_TOO_MANY)
             return
         }
@@ -102,17 +136,29 @@ class MapEmbedService : Service() {
             send(client, MSG_ERROR, Bundle().apply { putString(KEY_ERROR, ERROR_BAD_REQUEST) })
             return
         }
-        val embed = Embed(
-            createDisplayContext(display), client, uid, "launcher:${nextId++}",
-            data.getBinder(KEY_HOST_TOKEN)!!, display, data.getInt(KEY_WIDTH), data.getInt(KEY_HEIGHT),
-        )
-        embeds[client.binder] = embed
-        runCatching { client.binder.linkToDeath({ main.post { embeds.remove(client.binder)?.release() } }, 0) }
-        Log.i(TAG, "$caller shows the map ${data.getInt(KEY_WIDTH)}x${data.getInt(KEY_HEIGHT)}")
-        send(client, MSG_ATTACHED, Bundle().apply {
-            putParcelable(KEY_SURFACE_PACKAGE, embed.surfacePackage)
-            putBoolean(KEY_STREAM_ACTIVE, MapMirrors.streamActive)
-        })
+        val embed = Embed(createDisplayContext(display), client, uid, "launcher:${nextId++}")
+        try {
+            embed.attach(hostToken!!, display, width, height)
+            val reply = Bundle().apply {
+                putParcelable(KEY_SURFACE_PACKAGE, embed.surfacePackage)
+                putBoolean(KEY_STREAM_ACTIVE, MapMirrors.streamActive)
+            }
+            embeds[client.binder] = embed
+            previous?.release()
+            Log.i(TAG, "$caller shows the map ${width}x$height")
+            send(client, MSG_ATTACHED, reply, embed)
+        } catch (error: Exception) {
+            if (embeds[client.binder] === embed) embeds.remove(client.binder)
+            embed.release()
+            throw error
+        }
+    }
+
+    private fun removeEmbed(binder: IBinder, expected: Embed? = null) {
+        val embed = embeds[binder] ?: return
+        if (expected != null && embed !== expected) return
+        embeds.remove(binder)
+        embed.release()
     }
 
     private fun refuse(client: Messenger, caller: String, error: String) {
@@ -120,11 +166,11 @@ class MapEmbedService : Service() {
         send(client, MSG_ERROR, Bundle().apply { putString(KEY_ERROR, error) })
     }
 
-    private fun send(client: Messenger, what: Int, data: Bundle) {
+    private fun send(client: Messenger, what: Int, data: Bundle, expected: Embed? = null) {
         try {
             client.send(Message.obtain(null, what).apply { this.data = data })
-        } catch (_: RemoteException) {
-            embeds.remove(client.binder)?.release()
+        } catch (_: Exception) {
+            removeEmbed(client.binder, expected)
         }
     }
 
@@ -135,12 +181,13 @@ class MapEmbedService : Service() {
         private val client: Messenger,
         val uid: Int,
         private val key: String,
-        hostToken: IBinder,
-        display: android.view.Display,
-        width: Int,
-        height: Int,
     ) {
-        private val host = SurfaceControlViewHost(context, display, hostToken)
+        private var host: SurfaceControlViewHost? = null
+        private var deathLinked = false
+        private val deathRecipient = IBinder.DeathRecipient {
+            // An already queued death notification from a replaced view must leave its successor alone.
+            main.post { removeEmbed(client.binder, this@Embed) }
+        }
         private var released = false
         private var surface: Surface? = null
         private val waiting = TextView(context).apply {
@@ -173,8 +220,10 @@ class MapEmbedService : Service() {
             if (!released) cropToFill(video, video.width, video.height)
         }
         private val streamListener: (Boolean) -> Unit = { active ->
-            waiting.visibility = if (active) TextView.GONE else TextView.VISIBLE
-            send(client, MSG_STREAM_STATE, Bundle().apply { putBoolean(KEY_STREAM_ACTIVE, active) })
+            if (!released) {
+                waiting.visibility = if (active) TextView.GONE else TextView.VISIBLE
+                send(client, MSG_STREAM_STATE, Bundle().apply { putBoolean(KEY_STREAM_ACTIVE, active) }, this)
+            }
         }
         private val root = FrameLayout(context).apply {
             setBackgroundColor(Color.BLACK)
@@ -186,17 +235,21 @@ class MapEmbedService : Service() {
             }
         }
 
-        val surfacePackage: SurfaceControlViewHost.SurfacePackage? get() = host.surfacePackage
+        val surfacePackage: SurfaceControlViewHost.SurfacePackage? get() = host?.surfacePackage
 
-        init {
+        fun attach(hostToken: IBinder, display: android.view.Display, width: Int, height: Int) {
+            client.binder.linkToDeath(deathRecipient, 0)
+            deathLinked = true
+            val viewHost = SurfaceControlViewHost(root.context, display, hostToken)
+            host = viewHost
             waiting.visibility = if (MapMirrors.streamActive) TextView.GONE else TextView.VISIBLE
             MapMirrors.addStreamListener(streamListener)
             MapMirrors.addAspectListener(aspectListener)
-            host.setView(root, width.coerceAtLeast(1), height.coerceAtLeast(1))
+            viewHost.setView(root, width, height)
         }
 
         fun resize(width: Int, height: Int) {
-            if (!released && width > 0 && height > 0) host.relayout(width, height)
+            if (!released) host?.relayout(width, height)
         }
 
         fun release() {
@@ -204,13 +257,24 @@ class MapEmbedService : Service() {
             released = true
             MapMirrors.removeStreamListener(streamListener)
             MapMirrors.removeAspectListener(aspectListener)
-            MapMirrors.set(key, null)
-            host.release()
+            runCatching { MapMirrors.set(key, null) }
+            if (deathLinked) {
+                deathLinked = false
+                runCatching { client.binder.unlinkToDeath(deathRecipient, 0) }
+            }
+            val oldSurface = surface
+            surface = null
+            if (oldSurface != null) main.postDelayed({ oldSurface.release() }, RELEASE_DELAY_MILLIS)
+            val viewHost = host
+            host = null
+            runCatching { viewHost?.release() }.onFailure {
+                Log.w(TAG, "Map view release failed: ${it.javaClass.simpleName}")
+            }
         }
 
         fun sharingDisabled() {
             release()
-            send(client, MSG_ERROR, Bundle().apply { putString(KEY_ERROR, ERROR_DISABLED) })
+            send(client, MSG_ERROR, Bundle().apply { putString(KEY_ERROR, ERROR_DISABLED) }, this)
         }
     }
 
@@ -222,6 +286,14 @@ class MapEmbedService : Service() {
         // and an app can bind with many Messengers; a launcher uses one view (docs/LAUNCHER_INTEGRATION.md).
         private const val MAX_EMBEDS_PER_UID = 4
         private const val MAX_EMBEDS = 8
+
+        // Bound each untrusted window to a 4K-sized surface, including portrait layouts.
+        internal const val MAX_EMBED_DIMENSION = 4096
+        internal const val MAX_EMBED_PIXELS = 4096L * 2048L
+
+        private fun validSize(width: Int, height: Int): Boolean =
+            width in 1..MAX_EMBED_DIMENSION && height in 1..MAX_EMBED_DIMENSION &&
+                width.toLong() * height.toLong() <= MAX_EMBED_PIXELS
 
         /** Bind to DiPlay's service with this action (the package differs between builds). */
         const val ACTION = "com.shihab.diplay.action.EMBED_MAP"

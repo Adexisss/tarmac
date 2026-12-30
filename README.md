@@ -14,6 +14,7 @@ W tym forku rozwijamy:
 - respektowanie ręcznego rozłączenia — automatyka pozostaje zatrzymana do świadomego wybrania **Połącz**;
 - zwalnianie żądania startu po przerwanym wyborze telefonu, odmowie uprawnienia lub niedostępnym Bluetooth;
 - polskie tłumaczenia i diagnostykę czasu łączenia;
+- zabezpieczenia usługi mapy dla launcherów: limity wymiarów, sprzątanie zasobów i zachowanie działającej mapy po odrzuceniu błędnego zamiennika;
 - testy regresji, osobny wariant symulacyjny oraz skrypty do budowania i sprawdzania aplikacji.
 
 Profil Junsun jest **eksperymentalny i domyślnie wyłączony**. Włączamy go w **Ustawienia → Zaawansowane → Junsun V1 Plus**; zmiana obowiązuje od następnego połączenia. USB i eksperymentalne Android Auto pozostają w projekcie, ale nie są głównym celem tego forka.
@@ -34,6 +35,7 @@ Nie mamy jeszcze potwierdzenia działania tej wersji z iPhonem na docelowym radi
 - [Konfiguracja emulatora](JUNSUN_EMULATOR_SETUP.md)
 - [Dotychczasowe wyniki testów](JUNSUN_TEST_RESULTS.md) i [wyniki emulatora](JUNSUN_EMULATOR_RESULTS.md) — dotyczą opisanych tam przebiegów, nie każdej późniejszej zmiany
 - [Audyt kodu z 30.12.2026](AUDYT-2026-12-30.md)
+- [Integracja mapy z launcherami i limity protokołu](docs/LAUNCHER_INTEGRATION.md#3-embedded-live-map-for-launcher-developers)
 
 ## Budowanie i testy tego forka
 
