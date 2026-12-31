@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_drop_car_bluetooth_music">CarPlay sırasında araç Bluetooth müziğini ayır (deneysel)</string>
+    <string name="settings_drop_car_bluetooth_music_description">Araç Bluetooth bağlantısında müzik duraklıyorsa kullanın. Yalnızca etkin iPhone müzik profilini ayırır; aramalar ve eşleştirme değişmez. Radyo destekliyorsa CarPlay bittikten yaklaşık 20 saniye sonra önceki durumu geri yükler. Bluetooth üzerinden CarPlay sesini ve tüm Bluetooth askıya almayı kapatın. Sonraki bağlantıda uygulanır.</string>
+</resources>

@@ -757,6 +757,10 @@ class AdaptiveSettingsUiTest {
         val advanced = visibleIn(R.string.settings_advanced)
         val connection = visibleIn(R.string.connection)
 
+        assertTrue(text(R.string.settings_drop_car_bluetooth_music) in advanced)
+        assertFalse(text(R.string.settings_drop_car_bluetooth_music) in audio)
+        assertFalse(text(R.string.settings_drop_car_bluetooth_music) in connection)
+
         assertTrue(display.any { it.startsWith(text(R.string.carplay_dock)) })
         assertFalse(vehicle.any { it.startsWith(text(R.string.carplay_dock)) })
 
@@ -876,6 +880,73 @@ class AdaptiveSettingsUiTest {
             }
         } finally {
             bitmap.recycle()
+        }
+    }
+
+    @Test @Config(sdk = [29], qualifiers = "pl-w320dp-h600dp")
+    @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
+    fun bluetoothMusicScreenshotCompactPolishLargeFont() = captureBluetoothMusic("compact-pl")
+
+    @Test @Config(sdk = [29], qualifiers = "pl-w1000dp-h700dp")
+    @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
+    fun bluetoothMusicScreenshotExpandedPolishLargeFont() = captureBluetoothMusic("expanded-pl")
+
+    @Test @Config(sdk = [29], qualifiers = "ar-ldrtl-w320dp-h600dp")
+    @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
+    fun bluetoothMusicScreenshotCompactArabicLargeFont() = captureBluetoothMusic("compact-ar-rtl")
+
+    private fun captureBluetoothMusic(name: String) {
+        RuntimeEnvironment.setFontScale(1.3f)
+        val screen = openSettings()
+        ReflectionHelpers.setField(screen, "settingsCategory", SettingsCategory.ADVANCED)
+        ReflectionHelpers.callInstanceMethod<Unit>(screen, "render")
+        layoutRoot(screen)
+        val setting = descendants(screen.window.decorView).filterIsInstance<Switch>()
+            .single { it.contentDescription == screen.getString(R.string.settings_drop_car_bluetooth_music) }
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1))
+        setting.requestRectangleOnScreen(Rect(0, 0, setting.width, setting.height), true)
+        layoutRoot(screen)
+        assertTrue(setting.width > 0)
+        val rectangle = Rect()
+        assertTrue("Bluetooth music option must be reachable", setting.getGlobalVisibleRect(rectangle))
+        val root = screen.findViewById<ViewGroup>(android.R.id.content).getChildAt(0)
+        val bitmap = Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888)
+        try {
+            root.draw(Canvas(bitmap))
+            val output = Paths.get("build/reports/bluetooth-music-ui/$name.png")
+            Files.createDirectories(output.parent)
+            Files.newOutputStream(output).use { stream ->
+                assertTrue(bitmap.compress(Bitmap.CompressFormat.PNG, 100, stream))
+            }
+        } finally { bitmap.recycle() }
+    }
+
+    @Test @Config(sdk = [28, 33])
+    fun bluetoothMusicGuardIsOptInAndWaitsForReconnect() {
+        assertFalse(AirPlayPersistence.loadDropCarBluetoothMusic(context))
+        val screen = openSettings()
+        val session = mock(CarPlayController::class.java)
+        var stops = 0
+        CarPlayBackgroundSession.store(session, mock(AndroidMediaSink::class.java), 800, 480, Any(),
+            CarPlaySessionDisplay(800, 480, Surface.ROTATION_0, false, false, 800, 480)) { stops++ }
+        CarPlayBackgroundSession.active = true
+        try {
+            ReflectionHelpers.setField(screen, "settingsCategory", SettingsCategory.ADVANCED)
+            PendingReconnect.clear()
+            ReflectionHelpers.callInstanceMethod<Unit>(screen, "render")
+            val setting = descendants(screen.window.decorView).filterIsInstance<Switch>()
+                .single { it.contentDescription == screen.getString(R.string.settings_drop_car_bluetooth_music) }
+            assertFalse(setting.isChecked)
+            setting.performClick()
+            assertTrue(AirPlayPersistence.loadDropCarBluetoothMusic(context))
+            assertTrue(PendingReconnect.isPending(session))
+            assertSame(session, CarPlayBackgroundSession.snapshot()?.controller)
+            assertEquals(0, stops)
+            assertFalse(AirPlayPersistence.loadBtSuspendDuringCarplay(context))
+        } finally {
+            AirPlayPersistence.saveDropCarBluetoothMusic(context, false)
+            CarPlayBackgroundSession.clear()
+            PendingReconnect.clear()
         }
     }
 

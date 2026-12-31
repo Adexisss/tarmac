@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_drop_car_bluetooth_music">قطع صوت موسيقى بلوتوث السيارة أثناء CarPlay (تجريبي)</string>
+    <string name="settings_drop_car_bluetooth_music_description">للموسيقى التي تتوقف عند اتصال بلوتوث السيارة. يفصل ملف الموسيقى لهاتف iPhone النشط فقط، دون تغيير المكالمات أو الاقتران. يعيد الحالة السابقة بعد نحو 20 ثانية من انتهاء CarPlay إذا سمح الراديو. أوقف صوت CarPlay عبر بلوتوث السيارة وتعليق بلوتوث بالكامل. يسري عند الاتصال التالي.</string>
+</resources>

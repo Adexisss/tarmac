@@ -54,7 +54,7 @@ android {
         }
         debug {
             applicationIdSuffix = ".hudtest"
-            versionNameSuffix = "-hud-test"
+            versionNameSuffix = "-junsun-bt-test2"
         }
         release {
             optimization {

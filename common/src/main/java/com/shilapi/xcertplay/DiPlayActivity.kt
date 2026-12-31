@@ -475,6 +475,7 @@ class DiPlayActivity : ComponentActivity(), AppAppearanceOwner {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        com.shilapi.xcertplay.hud.CarMusicLinkDrop.restoreIfNeeded(applicationContext)
         recordRecoveryLaunch(intent)
         recoveryRequest = JunsunStartGate.claim(this, savedInstanceState?.getString(JunsunStartGate.EXTRA_REQUEST)
             ?: intent.getStringExtra(JunsunStartGate.EXTRA_REQUEST), this)
@@ -2796,6 +2797,12 @@ class DiPlayActivity : ComponentActivity(), AppAppearanceOwner {
         // Opt-in controls that can cost sound or video on some head units.
         filteredSection(content, SettingsSection.ADVANCED_MEDIA,
             getString(R.string.settings_advanced_media), R.drawable.ic_dp_advanced) { card ->
+            toggle(card, getString(R.string.settings_drop_car_bluetooth_music),
+                getString(R.string.settings_drop_car_bluetooth_music_description),
+                AirPlayPersistence.loadDropCarBluetoothMusic(this)) {
+                AirPlayPersistence.saveDropCarBluetoothMusic(this, it)
+                markReconnectNeeded()
+            }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && CarHotspotSetup.isBydHeadUnit(this)) {
                 toggle(card, getString(R.string.settings_hide_byd_call_popup),
                     getString(R.string.settings_hide_byd_call_popup_description),
@@ -7875,7 +7882,11 @@ class DiPlayActivity : ComponentActivity(), AppAppearanceOwner {
         appendLine("Authentication: local experimental beta identity; no remote fallback")
         appendLine("CarPlay setup: ${if (setupError == null) "ready" else "authentication unavailable"}")
         appendLine("Saved video preference (may differ from active session): ${if (AirPlayPersistence.loadHevcEnabled(appContext)) "HEVC" else "H.264"}; ${AirPlayPersistence.loadFps(appContext)} fps")
+        appendLine("Saved picture settings (filter applies to TextureView only): ${CarPlayPicture.diagnostic(CarPlayPicture.preferences(appContext))}")
+        appendLine("Saved CarPlay day/night mode: ${AirPlayPersistence.loadCarPlayNightMode(appContext)}")
         appendLine("Media-key audio focus: ${if (AirPlayPersistence.loadDisableMediaKeyAudioFocus(appContext)) "disabled" else "enabled"}")
+        appendLine("Bluetooth music guard enabled: ${AirPlayPersistence.loadDropCarBluetoothMusic(appContext)}")
+        appendLine(com.shilapi.xcertplay.hud.CarMusicLinkDrop.report(appContext))
         appendLine("MTK decoder tuning preference: ${if (AirPlayPersistence.loadMtkDecoderTuning(appContext)) "enabled" else "disabled"}")
         appendLine("CarPlay size: ${AirPlayPersistence.loadWidthPhysicalMm(appContext).let { mm -> "${com.shilapi.xcertplay.airplay.CarPlaySize.exact(mm)?.label ?: "Custom"}, $mm mm" }}")
         appendLine("Saved resolution preference (may differ from active session): ${AirPlayPersistence.loadDisplayScalePercent(appContext)}%")

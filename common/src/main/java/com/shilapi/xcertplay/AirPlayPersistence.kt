@@ -141,6 +141,7 @@ object AirPlayPersistence {
     private const val KEY_ADAPT_PIP_RESOLUTION = "adapt_pip_resolution"
     private const val KEY_AUTO_START_ON_BOOT = "auto_start_on_boot"
     private const val KEY_BT_SUSPEND_DURING_CARPLAY = "bt_suspend_during_carplay"
+    private const val KEY_DROP_CAR_BLUETOOTH_MUSIC = "drop_car_bluetooth_music"
     private const val KEY_HIDE_BYD_CALL_POPUP = "hide_byd_call_popup"
     private const val KEY_BT_SUSPEND_DELAY = "bt_suspend_delay_seconds"
     private const val KEY_LOCATION_REPORTING_ENABLED = "location_reporting_enabled"
@@ -575,6 +576,15 @@ object AirPlayPersistence {
     fun loadBtSuspendDuringCarplay(context: Context): Boolean =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .getBoolean(KEY_BT_SUSPEND_DURING_CARPLAY, false)
+
+    fun loadDropCarBluetoothMusic(context: Context): Boolean =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getBoolean(KEY_DROP_CAR_BLUETOOTH_MUSIC, false)
+
+    fun saveDropCarBluetoothMusic(context: Context, enabled: Boolean) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .putBoolean(KEY_DROP_CAR_BLUETOOTH_MUSIC, enabled).apply()
+    }
 
     fun loadHideBydCallPopup(context: Context): Boolean =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)

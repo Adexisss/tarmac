@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_drop_car_bluetooth_music">CarPlay中は車のBluetooth音楽を切断（実験的機能）</string>
+    <string name="settings_drop_car_bluetooth_music_description">車のBluetooth接続で音楽が一時停止する場合に使用します。使用中のiPhoneの音楽プロファイルだけを切断し、通話とペアリングは変更しません。対応する機器ではCarPlay終了の約20秒後に元の状態に戻します。車のBluetooth経由のCarPlay音声とBluetooth全体の停止はオフにしてください。次回の接続から適用されます。</string>
+</resources>

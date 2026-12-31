@@ -1,5 +1,9 @@
 # Tarmac dla Junsun V1 Plus — analiza i plan rozwoju
 
+Aktualizacja 31.12.2026: dane sprzętowe ze zdjęć właściciela są zapisane w
+[profilu urządzenia](docs/JUNSUN_DEVICE_PROFILE.md). Poniższa analiza jest historyczna;
+MTK/ABI/ekran i raportowane API systemu nie są już wyłącznie hipotezami.
+
 Data analizy: 29 grudnia 2026 r. Baza: commit `49e4b6ecb96ee3cc5b781b86b01001eff32cd852`, gałąź `junsun-v1-plus`, wersja aplikacji w kodzie `0.5.0` (versionCode 45).
 
 ## 1. Cel i potwierdzony zakres

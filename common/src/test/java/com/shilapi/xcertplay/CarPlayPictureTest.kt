@@ -30,6 +30,29 @@ class CarPlayPictureTest {
             assertEquals(value, output[i], 0.001f)
         }
     }
+    @Test fun diagnosticDistinguishesStoredAdjustmentsFromOriginalPreview() {
+        prefs.edit().putInt(CarPlayPicture.BRIGHTNESS, 999).putInt(CarPlayPicture.SATURATION, 150)
+            .putString("unrelated_private_value", "must-not-export").commit()
+        assertEquals("CarPlay picture: brightness=50 contrast=100 saturation=150 warmth=0 previewOriginal=false filterApplied=true",
+            CarPlayPicture.diagnostic(prefs))
+        assertEquals("CarPlay picture: brightness=50 contrast=100 saturation=150 warmth=0 previewOriginal=true filterApplied=false",
+            CarPlayPicture.diagnostic(prefs, previewOriginal = true))
+        CarPlayPicture.reset(prefs)
+        assertEquals("CarPlay picture: brightness=0 contrast=100 saturation=100 warmth=0 previewOriginal=false filterApplied=false",
+            CarPlayPicture.diagnostic(prefs))
+    }
+    @Test fun bindingReportsChangesAndStopsReportingAfterClose() {
+        val events = mutableListOf<String>()
+        val binding = CarPlayPicture.Binding(android.view.TextureView(RuntimeEnvironment.getApplication())) { events.add(it) }
+        assertEquals(1, events.size)
+        CarPlayPicture.showOriginal(true)
+        assertEquals(true, events.last().contains("previewOriginal=true"))
+        CarPlayPicture.showOriginal(true)
+        assertEquals(2, events.size)
+        binding.close()
+        CarPlayPicture.showOriginal(false)
+        assertEquals(2, events.size)
+    }
     @Test fun zeroSaturationProducesGrayAndPreservesAlpha() {
         prefs.edit().putInt(CarPlayPicture.SATURATION, 0).commit()
         val output = pixel(255f, 0f, 0f, 71f)

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_drop_car_bluetooth_music">Rozłącz muzykę Bluetooth radia podczas CarPlay (eksperymentalne)</string>
+    <string name="settings_drop_car_bluetooth_music_description">Dla muzyki zatrzymywanej po połączeniu Bluetooth radia. Rozłącza tylko profil muzyczny aktywnego iPhone’a; nie zmienia profilu rozmów ani parowania. Jeśli radio pozwala, przywraca poprzedni stan około 20 sekund po zakończeniu CarPlay. Wyłącz dźwięk CarPlay przez Bluetooth samochodu oraz wstrzymywanie całego Bluetooth. Działa od następnego połączenia.</string>
+</resources>

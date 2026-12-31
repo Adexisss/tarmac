@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_drop_car_bluetooth_music">CarPlay期間中斷車載藍牙音樂（實驗性）</string>
+    <string name="settings_drop_car_bluetooth_music_description">適用於連接車載藍牙後音樂暫停的情況。僅中斷目前iPhone的音樂設定，不更改通話與配對。如果車機支援，將在CarPlay結束約20秒後恢復原狀態。請關閉透過車載藍牙播放CarPlay音訊和暫停整個藍牙的選項。下次連線時生效。</string>
+</resources>

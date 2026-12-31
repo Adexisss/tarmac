@@ -14,6 +14,7 @@ W tym forku rozwijamy:
 - respektowanie ręcznego rozłączenia — automatyka pozostaje zatrzymana do świadomego wybrania **Połącz**;
 - zwalnianie żądania startu po przerwanym wyborze telefonu, odmowie uprawnienia lub niedostępnym Bluetooth;
 - polskie tłumaczenia i diagnostykę czasu łączenia;
+- eksperymentalne odłączanie profilu muzycznego Bluetooth aktywnego iPhone’a podczas CarPlay, z zapisem i przywracaniem poprzedniego stanu;
 - zabezpieczenia usługi mapy dla launcherów: limity wymiarów, sprzątanie zasobów i zachowanie działającej mapy po odrzuceniu błędnego zamiennika;
 - testy regresji, osobny wariant symulacyjny oraz skrypty do budowania i sprawdzania aplikacji.
 
@@ -25,7 +26,11 @@ Mamy lokalne kompilacje APK, testy jednostkowe oraz testy symulacji na emulatorz
 
 Pełne lokalne kontrole na Windows zgłaszały trzy błędy przygotowania testów dowiązań symbolicznych z powodu braku uprawnień. Nie uznajemy tego za zielone CI; pozostaje weryfikacja całego zestawu na Linuksie.
 
-Nie mamy jeszcze potwierdzenia działania tej wersji z iPhonem na docelowym radiu. Kolejne etapy to pełny przebieg CI, poprawki z audytu i próby sprzętowe: zimny start, uśpienie/wybudzenie, powrót telefonu, ręczne rozłączenie, kamera cofania, rozmowy, Siri oraz dłuższa sesja audio/wideo.
+Właściciel potwierdził uruchomienie CarPlay przez Wi-Fi na docelowym Junsunie i dobrą jakość obrazu. Muzyka działa po rozłączeniu Bluetooth radia „Kia Sorento”, natomiast ponowne połączenie Bluetooth powoduje pauzę. Dokładne źródło komendy pauzy na tym firmware pozostaje niepotwierdzone.
+
+Wersja `0.5.0-junsun-bt-test1` dodaje domyślnie wyłączony przełącznik **Ustawienia → Zaawansowane → Wideo i dźwięk → Rozłącz muzykę Bluetooth radia podczas CarPlay (eksperymentalne)**. Instrukcja próby, ograniczenia i pochodzenie mechanizmu: [docs/JUNSUN_BLUETOOTH_AUDIO.md](docs/JUNSUN_BLUETOOTH_AUDIO.md). Poprawka nie zmienia parametrów obrazu. Jej zgodność z firmware Junsuna wymaga próby na radiu.
+
+Przed nami nadal próby sprzętowe: zimny start, uśpienie/wybudzenie, powrót telefonu, ręczne rozłączenie, kamera cofania, rozmowy, Siri oraz dłuższa sesja audio/wideo.
 
 ## Dokumentacja naszych prac
 

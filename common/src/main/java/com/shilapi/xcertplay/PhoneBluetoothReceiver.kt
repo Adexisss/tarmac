@@ -39,9 +39,11 @@ class PhoneBluetoothReceiver : BroadcastReceiver() {
         val now = SystemClock.elapsedRealtime()
         val previous = prefs.getLong("last_launch_elapsed", 0)
         if (prefs.contains("last_launch_elapsed") && now >= previous && now - previous < 15_000) return
-        prefs.edit().putLong("last_launch_elapsed", now).commit()
         val request = if (JunsunRecoverySettings.enabled(context))
             JunsunStartGate.begin(context, null, true, automatic = true) ?: return else null
+        // A request rejected by the shared start gate is not a launch and must not consume
+        // the debounce window after the existing request is cancelled.
+        prefs.edit().putLong("last_launch_elapsed", now).commit()
         PhoneWakeDiagnostics.record(context, "matched")
         val launch = Intent(context, DiPlayActivity::class.java).apply {
             putExtra(JunsunRecoveryDiagnostics.EXTRA_SOURCE, JunsunRecoveryDiagnostics.Source.BLUETOOTH.name)
@@ -53,6 +55,11 @@ class PhoneBluetoothReceiver : BroadcastReceiver() {
             .onSuccess { PhoneWakeDiagnostics.record(context, "startActivity-returned") }
             .onFailure { error ->
                 JunsunStartGate.cancel(request)
+                // startActivity threw, so allow the next ACL event to retry immediately.
+                // Preserve a newer launch if this failure belongs to an older request.
+                if (prefs.getLong("last_launch_elapsed", -1) == now) {
+                    prefs.edit().remove("last_launch_elapsed").commit()
+                }
                 PhoneWakeDiagnostics.record(context, "failed", error)
                 Log.w("DiPlayPhoneWake", "Bluetooth wake launch failed: ${error.javaClass.simpleName}")
             }

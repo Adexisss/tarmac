@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_drop_car_bluetooth_music">Disconnect car Bluetooth music during CarPlay (experimental)</string>
+    <string name="settings_drop_car_bluetooth_music_description">For music that pauses when car Bluetooth connects. Disconnects only the active iPhone music profile; calls and pairing are left unchanged. Restores the previous state about 20 seconds after CarPlay ends, if supported by the radio. Keep CarPlay audio over car Bluetooth and whole-Bluetooth suspension off. Applies at the next connection.</string>
+</resources>

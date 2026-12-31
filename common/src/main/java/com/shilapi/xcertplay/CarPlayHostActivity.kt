@@ -2139,7 +2139,9 @@ open class CarPlayHostActivity : ComponentActivity() {
             isOpaque = false
             surfaceTextureListener = textureListener
         }
-        pictureBinding = CarPlayPicture.Binding(video)
+        pictureBinding = CarPlayPicture.Binding(video) { state ->
+            sessionLog?.append("PICTURE_DIAGNOSTIC texture $state")
+        }
         val gestureLayer = View(this).apply {
             isClickable = true
             setOnTouchListener { view, event -> onHostTouch(view, event) }
@@ -6696,7 +6698,10 @@ open class CarPlayHostActivity : ComponentActivity() {
             applicationContext.stopService(Intent(applicationContext, DiPlaySessionService::class.java))
             teardownExecutor.shutdown()
             mainHandler.post { completion() }
-            if (terminateProcess) Process.killProcess(Process.myPid())
+            if (terminateProcess) {
+                com.shilapi.xcertplay.hud.CarMusicLinkDrop.restoreBeforeExit(applicationContext)
+                Process.killProcess(Process.myPid())
+            }
         }
     }
 
@@ -7169,6 +7174,8 @@ open class CarPlayHostActivity : ComponentActivity() {
             )
         }
         sessionLog = activeLog
+        activeLog.append("PICTURE_DIAGNOSTIC saved settings; TextureView filter only: " +
+            CarPlayPicture.diagnostic(CarPlayPicture.preferences(this)))
     }
 
     private fun refreshLogView(nowMillis: Long) {

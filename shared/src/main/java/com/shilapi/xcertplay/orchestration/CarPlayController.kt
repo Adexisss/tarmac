@@ -37,6 +37,7 @@ import com.shilapi.xcertplay.airplay.PairingStore
 import com.shilapi.xcertplay.airplay.VideoInCar
 import com.shilapi.xcertplay.airplay.VideoPlaybackDelivery
 import com.shilapi.xcertplay.hud.BydBluetoothSuspend
+import com.shilapi.xcertplay.hud.CarMusicLinkDrop
 import com.shilapi.xcertplay.hud.BydNavigationOutputs
 import com.shilapi.xcertplay.iap2.session.Iap2Session
 import com.shilapi.xcertplay.mfi.Iap2MfiAuthenticationClient
@@ -244,6 +245,7 @@ open class CarPlayController(
     @Volatile private var mux: Iap2UsbMuxHost? = null
     @Volatile private var csm: Iap2Session? = null
     @Volatile private var activeSession: AirPlaySession? = null
+    @Volatile private var sessionBluetoothAddress: String? = null
     @Volatile private var requestedDashboardUrl: String? = airPlayConfig.cluster?.initialUrl
     private val clusterUiLock = Any()
     private var clusterUiStream: Pair<AirPlaySession, Int>? = null
@@ -383,6 +385,14 @@ open class CarPlayController(
             }
             activeSession = session
             val btPrefs = appContext.getSharedPreferences("xcertplay_airplay", android.content.Context.MODE_PRIVATE)
+            CarMusicLinkDrop.start(appContext, this@CarPlayController,
+                enabled = btPrefs.getBoolean("drop_car_bluetooth_music", false) &&
+                    !btPrefs.getBoolean("bt_suspend_during_carplay", false),
+                carBluetoothAudio = airPlayConfig.disableAudioOutput,
+                address = if (config.transport == CarPlayTransport.WIRELESS) sessionBluetoothAddress
+                    else config.wirelessBluetoothDeviceAddress,
+                stillActive = { !closed && activeSession === session && !session.isClosed },
+                log = { CarMusicLinkDrop.record(it); debugLog(it) })
             if (btPrefs.getBoolean("bt_suspend_during_carplay", false)) {
                 // close() marks [closed], and a closing session marks itself before onSessionEnded
                 // clears it, ahead of each resume; the pause checks all three under resume's lock.
@@ -403,6 +413,9 @@ open class CarPlayController(
             if (currentCornerMask?.session === session) currentCornerMask = null
             if (activeSession === session) {
                 activeSession = null
+                CarMusicLinkDrop.stop(appContext, this@CarPlayController) {
+                    CarMusicLinkDrop.record(it); debugLog(it)
+                }
                 synchronized(albumReplayLock) { initialArtworkReplay = null }
                 BydNavigationOutputs.endNow(preserveTurnOverlay = !closed && config.transport == CarPlayTransport.WIRELESS)
                 BydBluetoothSuspend.resume(appContext, this@CarPlayController) { debugLog(it) }
@@ -727,6 +740,7 @@ open class CarPlayController(
         firstTcpWatchdog?.terminate()
         wiredStartWatchdog?.terminate()
         BydBluetoothSuspend.resume(appContext, this) { debugLog(it) }
+        CarMusicLinkDrop.stop(appContext, this) { CarMusicLinkDrop.record(it); debugLog(it) }
         startupTimer.shutdownNow()
         (hotspot as? ManualHotspotManager)?.close()
         val teardownStarted = System.nanoTime()
@@ -1446,6 +1460,10 @@ open class CarPlayController(
             if (!adapter.isEnabled) throw IOException(BluetoothRadioCheck.RADIO_OFF)
             if (!bluetoothRecoveryComplete) throw IOException("Bluetooth recovery did not complete before the handshake")
             val device = selectWirelessBluetoothDevice(adapter)
+            synchronized(wirelessResourceLock) {
+                if (isStaleWirelessRun(generation)) return
+                sessionBluetoothAddress = device.address
+            }
             val hostBluetoothMac = accessoryBluetoothMac(adapter)
             debugLog(
                 "wireless selected Bluetooth target name=${device.name ?: "unknown"} " +

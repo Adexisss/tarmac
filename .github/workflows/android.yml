@@ -42,6 +42,7 @@ jobs:
             androidauto/build/reports/lint-results-debug.html
             common/build/reports/tests/
             common/build/reports/album-artwork-ui/
+            common/build/reports/bluetooth-music-ui/
             mobile/build/reports/lint-results-debug.html
             samples/home/build/reports/tests/
             samples/home/build/reports/lint-results-debug.html

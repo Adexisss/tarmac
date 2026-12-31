@@ -23,10 +23,20 @@ internal object CarPlayPicture {
         previewListeners.toList().forEach { it() }
     }
 
-    class Binding(private val view: TextureView) : java.io.Closeable {
+    class Binding(private val view: TextureView, private val onChanged: (String) -> Unit = {}) : java.io.Closeable {
         private var closed = false
         private val prefs = preferences(view.context)
-        private val update: () -> Unit = { if (!closed) apply(view, prefs) }
+        private var lastDiagnostic: String? = null
+        private val update: () -> Unit = {
+            if (!closed) {
+                apply(view, prefs)
+                val diagnostic = diagnostic(prefs, originalPreview)
+                if (diagnostic != lastDiagnostic) {
+                    lastDiagnostic = diagnostic
+                    onChanged(diagnostic)
+                }
+            }
+        }
         private val handler = android.os.Handler(android.os.Looper.getMainLooper())
         private val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> handler.post { update() } }
         init {
@@ -59,6 +69,11 @@ internal object CarPlayPicture {
     }
     fun value(prefs: SharedPreferences, key: String): Int =
         prefs.getInt(key, defaultValue(key)).coerceIn(range(key))
+
+    /** Effective, clamped values; no device identifiers or other preferences are exported. */
+    fun diagnostic(prefs: SharedPreferences, previewOriginal: Boolean = false): String =
+        "CarPlay picture: " + keys.joinToString(" ") { "$it=${value(prefs, it)}" } +
+            " previewOriginal=$previewOriginal filterApplied=${!previewOriginal && keys.any { value(prefs, it) != defaultValue(it) }}"
 
     fun matrix(prefs: SharedPreferences): ColorMatrix {
         val contrast = value(prefs, CONTRAST) / 100f
